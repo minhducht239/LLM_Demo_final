@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "domain": "IELTS Speaking - Pronunciation (L1-Agnostic)",
+    "version": "1.0",
+    "note": "Grounded in official public IELTS Speaking Pronunciation Band Descriptors and Functional Load phonology."
+  },
+  "band_descriptors": [
+    {
+      "band": 9.0,
+      "title": "Band 9 — Expert Pronunciation",
+      "criteria": "Uses a full range of phonological features to convey precise and/or subtle meaning. Flexible use of features of connected speech is sustained throughout. Can be effortlessly understood throughout; accent has no effect on intelligibility.",
+      "acoustic_signals": "High GOP across segments, minimal high-functional-load errors (<2%), wide expressive pitch variation (F0 std >= 2.5 st), natural stress-timed rhythm (nPVI >= 55)."
+    },
+    {
+      "band": 8.0,
+      "title": "Band 8 — Very Good Pronunciation",
+      "criteria": "Uses a wide range of phonological features to convey precise and/or subtle meaning. Can sustain appropriate rhythm and flexible use of stress and intonation across long utterances, despite occasional lapses. Can be easily understood throughout; accent has minimal effect on intelligibility.",
+      "acoustic_signals": "Consistently strong GOP, occasional minor/low-functional-load lapses (<5%), clear pitch movement (F0 std >= 2.2 st), strong lexical and sentence stress contrast."
+    },
+    {
+      "band": 7.0,
+      "title": "Band 7 — Good Pronunciation",
+      "criteria": "Displays all positive features of Band 6 and some, but not all, positive features of Band 8. Uses a range of pronunciation features with mixed control; generally easy to understand with only occasional mispronunciation reducing clarity.",
+      "acoustic_signals": "Moderate-to-high GOP, mispronounced word rate around 5-12% with mostly low/medium functional load errors, noticeable intonation and stress variation (F0 std >= 1.9 st)."
+    },
+    {
+      "band": 6.0,
+      "title": "Band 6 — Competent Pronunciation",
+      "criteria": "Uses a range of phonological features, but control is variable. Chunking is generally appropriate, but rhythm may be affected by lack of stress-timing and/or rapid speech rate. Some effective use of intonation and stress, but this is not sustained. Individual words or phonemes may be mispronounced but this causes only occasional lack of clarity; can generally be understood throughout.",
+      "acoustic_signals": "Variable GOP, mispronounced word rate around 12-25%, recurring consonant cluster reductions or final consonant deletions, borderline monotone pitch (F0 std ~ 1.4-1.8 st) or flatter rhythm."
+    },
+    {
+      "band": 5.0,
+      "title": "Band 5 — Modest Pronunciation",
+      "criteria": "Displays all positive features of Band 4 and some, but not all, positive features of Band 6. Control of phonological features is limited; frequent mispronunciations cause some difficulty for the listener.",
+      "acoustic_signals": "Low GOP on multiple content words (25-40% mispronounced), multiple high-functional-load substitutions/deletions, monotone delivery (F0 std < 1.4 st) or choppy pausing."
+    },
+    {
+      "band": 4.0,
+      "title": "Band 4 — Limited Pronunciation",
+      "criteria": "Uses some acceptable phonological features, but the range is limited. Produces some acceptable chunking, but there are frequent lapses in overall rhythm. Attempts to use intonation and stress, but control is limited. Individual words or phonemes are frequently mispronounced, causing lack of clarity; understanding requires some effort.",
+      "acoustic_signals": "Severe segmental distortion (>40% mispronounced), frequent high-functional-load errors impeding word recognition, very flat pitch or disrupted pacing."
+    }
+  ],
+  "functional_load_rules": [
+    {
+      "severity": "high",
+      "rule": "Word-initial and word-final consonant deletions that merge grammatical or lexical minimal pairs (e.g., final /t, d, k, s, z/ plural/past markers; /p/-/b/, /t/-/d/, /k/-/g/, /l/-/r/, /iː/-/ɪ/, /æ/-/ɛ/).",
+      "ielts_impact": "Directly increases listener effort and reduces intelligibility across all L1 backgrounds."
+    },
+    {
+      "severity": "medium",
+      "rule": "Word stress misplacement on multi-syllabic content words (e.g., 'PHO-tograph' vs 'pho-TO-graphy') or vowel reduction failures that flatten stress-timed rhythm.",
+      "ielts_impact": "Impacts suprasegmental control and caps scores at Band 6.0-6.5."
+    },
+    {
+      "severity": "low",
+      "rule": "Non-native accent realizations with low functional load that rarely cause misunderstanding (e.g., /ð/ -> /d/ in function words like 'the/this', rhotic vs. non-rhotic /r/).",
+      "ielts_impact": "IELTS explicitly does NOT penalize L1 accent features when intelligibility remains effortless."
+    }
+  ]
+}

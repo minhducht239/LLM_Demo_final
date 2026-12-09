@@ -1,0 +1,13 @@
+{
+  "sample_id": "demo_ielts_p1_001",
+  "model_name": "microsoft/wavlm-base-plus+lora",
+  "raw_scores_0_10": {
+    "accuracy": 6.2,
+    "prosody": 5.6,
+    "fluency": 6.8,
+    "completeness": 9.4,
+    "total": 6.3
+  },
+  "calibrated_ielts_band": 6.0,
+  "confidence_interval": [5.5, 6.5]
+}

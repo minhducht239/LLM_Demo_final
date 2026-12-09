@@ -1,0 +1,58 @@
+{
+  "sample_id": "demo_ielts_p1_001",
+  "config_id": "P5",
+  "model_name": "llama-3.3-70b-versatile",
+  "pronunciation_band": 6.0,
+  "sub_scores": {
+    "segmental_accuracy": 5.5,
+    "stress_and_rhythm": 6.0,
+    "intonation": 5.5,
+    "intelligibility": 6.5
+  },
+  "evidence": [
+    {
+      "word": "think",
+      "timestamp_sec": [0.26, 0.58],
+      "expected_ipa": "θɪŋk",
+      "spoken_ipa": "sɪŋ",
+      "issue_category": "segmental",
+      "impact_on_intelligibility": "high",
+      "explanation": "Substituting /θ/ with /s/ and dropping final /k/ turns 'think' into 'sing', creating a high-functional-load minimal pair confusion."
+    },
+    {
+      "word": "environment",
+      "timestamp_sec": [1.36, 2.15],
+      "expected_ipa": "ɪnˈvaɪrənmənt",
+      "spoken_ipa": "ɪnˈvaɪrəmən",
+      "issue_category": "segmental",
+      "impact_on_intelligibility": "high",
+      "explanation": "Final consonant /t/ and nasal cluster reduction lowered word clarity (GOP = -3.10)."
+    },
+    {
+      "word": "generations",
+      "timestamp_sec": [4.55, 5.38],
+      "expected_ipa": "ˌdʒɛnəˈreɪʃənz",
+      "spoken_ipa": "ˌdʒɛnəˈreɪʃən",
+      "issue_category": "segmental",
+      "impact_on_intelligibility": "high",
+      "explanation": "Omission of final plural /z/ obscures grammatical plurality (GOP = -2.90)."
+    },
+    {
+      "word": "utterance_prosody",
+      "timestamp_sec": [0.12, 5.38],
+      "expected_ipa": null,
+      "spoken_ipa": null,
+      "issue_category": "intonation",
+      "impact_on_intelligibility": "medium",
+      "explanation": "Pitch standard deviation is 1.45 semitones (below natural threshold of 1.8 st) with low rhythm variability (nPVI = 41.2), resulting in flat, monotone delivery."
+    }
+  ],
+  "rubric_justification": "Matches IELTS Band 6.0: generally understood throughout, though recurring final consonant omissions ('think', 'environment', 'generations') and monotone pitch contour (F0 std = 1.45 st) limit sustained control of pronunciation features. Calibrated with LoRA acoustic estimate (6.0).",
+  "feedback": "1) Articulate word-final consonants clearly—especially plural -s/-z and final /t, k/ clusters—because dropping them changes word meaning ('think' vs 'sing'). 2) Expand your pitch variation on key content words ('protecting', 'environment', 'future') to avoid flat intonation.",
+  "practice_drills": [
+    "Minimal pairs (/θ/ vs /s/ & final /k/): 'I think the sink is clean; think twice before you sing.'",
+    "Final consonant clusters (/nt, nz/): 'The environment needs constant protection for future generations.'",
+    "Intonation & sentence stress (stress ALL CAPS): 'Protecting the ENVIRONMENT is VERY important for our FUTURE generations.'"
+  ],
+  "latency_sec": 2.15
+}

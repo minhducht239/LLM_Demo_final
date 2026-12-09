@@ -1,0 +1,41 @@
+# Environment & secrets
+.env
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Heavy datasets, audio files & model weights (do not commit to Git)
+data/raw/
+data/processed/
+checkpoints/
+outputs/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+
+# Vector DB local persistence
+data/rag_kb/chroma_db/
+data/rag_kb/*.faiss
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

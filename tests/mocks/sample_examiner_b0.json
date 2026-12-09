@@ -1,0 +1,29 @@
+{
+  "sample_id": "demo_ielts_p1_001",
+  "config_id": "B0",
+  "model_name": "llama-3.3-70b-versatile",
+  "pronunciation_band": 7.5,
+  "sub_scores": {
+    "segmental_accuracy": 7.5,
+    "stress_and_rhythm": 7.5,
+    "intonation": 7.0,
+    "intelligibility": 8.0
+  },
+  "evidence": [
+    {
+      "word": "generations",
+      "timestamp_sec": null,
+      "expected_ipa": null,
+      "spoken_ipa": null,
+      "issue_category": "intelligibility",
+      "impact_on_intelligibility": "low",
+      "explanation": "Clear phrasing in transcript; multi-syllabic words like 'environment' and 'generations' suggest good control."
+    }
+  ],
+  "rubric_justification": "Based on the clean transcript, the speaker appears easy to understand with well-formed words, aligning with Band 7.5.",
+  "feedback": "Your response is clear and well-structured. Continue practicing natural intonation on longer sentences.",
+  "practice_drills": [
+    "Read complex sentences aloud to maintain smooth pacing."
+  ],
+  "latency_sec": 0.42
+}

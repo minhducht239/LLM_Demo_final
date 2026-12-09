@@ -1,0 +1,49 @@
+project:
+  name: "IELTS Speaking Pronunciation AI Examiner (Project 2)"
+  deadline: "2026-12-23"
+  l1_mode: "agnostic"
+
+groq:
+  llm_model: "llama-3.3-70b-versatile"
+  fast_llm_model: "llama-3.1-8b-instant"
+  whisper_model: "whisper-large-v3-turbo"
+  temperature_eval: 0.0
+  temperature_consistency: 0.2
+  max_retries: 4
+  retry_backoff_sec: 2.0
+
+acoustic:
+  sample_rate: 16000
+  phoneme_model: "facebook/wav2vec2-lv-60-espeak-cv-ft"
+  gop_error_threshold: -2.0
+  gop_warning_threshold: -1.0
+  f0_min_hz: 75.0
+  f0_max_hz: 500.0
+  monotone_std_semitone_threshold: 1.8
+  min_pause_sec: 0.25
+
+lora:
+  base_model: "microsoft/wavlm-base-plus"
+  lora_r: 8
+  lora_alpha: 16
+  lora_dropout: 0.1
+  target_modules: ["q_proj", "v_proj"]
+  batch_size: 8
+  grad_accum_steps: 2
+  learning_rate: 3.0e-4
+  num_epochs: 10
+  checkpoint_dir: "checkpoints/wavlm_lora_so762"
+
+rag:
+  kb_path: "data/rag_kb/ielts_pronunciation_rubric.json"
+  embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
+  top_k_rubric: 3
+  top_k_anchors: 2
+
+evaluation:
+  speechocean_hf_id: "mispeech/speechocean762"
+  stratified_test_size: 250
+  consistency_runs: 3
+  ielts_adjacent_tolerance: 0.5
+  so762_adjacent_tolerance: 1.0
+  random_seed: 42
