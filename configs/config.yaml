@@ -42,7 +42,9 @@ rag:
 
 evaluation:
   speechocean_hf_id: "mispeech/speechocean762"
-  stratified_test_size: 250
+  stratified_test_size: 500          # Expanded cloud test scale (500-1000 on Colab/Kaggle; 2500 full for P4 LoRA)
+  full_test_size: 2500
+  bonus_speech_llm_model: "Qwen/Qwen2-Audio-7B-Instruct"
   consistency_runs: 3
   ielts_adjacent_tolerance: 0.5
   so762_adjacent_tolerance: 1.0

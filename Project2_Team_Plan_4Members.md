@@ -3,7 +3,10 @@
 > **Thời gian thực hiện: Đúng 14 ngày (09/12 → 23/12/2026).**
 > Để vừa **hoàn thành thực nghiệm chuẩn chỉnh (`B0 → P5` + LoRA RTX 4060 + Multi-L1)** vừa có **Demo Streamlit mượt để bảo vệ**, nhóm cần tuân thủ **3 nguyên tắc cắt gọn thông minh**:
 > 1. **Dữ liệu gọn — tải nhanh:** Dùng **`speechocean762`** trực tiếp qua Hugging Face (`mispeech/speechocean762`, ~600 MB, tải 2 phút) + **6 speakers đại diện đủ 6 nhóm L1 của `L2-ARCTIC`** (~600–900 câu có nhãn lỗi thủ công) + **20–30 mẫu IELTS Speaking** *(bỏ qua việc tải 315 giờ `Speak & Improve` vì quá nặng cho 2 tuần)*.
-> 2. **Phân tầng quy mô test cho Groq API:** `P4` (LoRA chạy local RTX 4060) chấm **full 2.500 câu test** `speechocean762`; các cấu hình gọi Groq (`B0, B1, P1, P2, P3, P5`) chạy trên **Stratified Test Set 250 câu** (phủ đều mọi dải điểm 0–10, chia 4 key Groq chạy song song + lưu checkpoint `.jsonl` tránh rate-limit).
+> 2. **Đẩy quy mô thực nghiệm lên Google Colab / Kaggle GPU (`notebooks/`):**
+>    - `01_train_eval_lora_speechocean762.ipynb`: Huấn luyện `P4` (`WavLM-base-plus + LoRA`) và đánh giá **full 2.500 câu test** `speechocean762` (~15–20 phút trên Kaggle P100/T4).
+>    - `02_extract_acoustic_and_mdd_l2arctic.ipynb`: Trích xuất GPU batch `Wav2Vec2-IPA + Praat` cho **500–2.500 câu** `speechocean762` và đánh giá **6 nhóm L1 `L2-ARCTIC`**.
+>    - `03_ablation_groq_and_speech_llm.ipynb`: Mở rộng quy mô test Groq (`B0, B1, P1, P2, P3, P5`) lên **500–1.000 câu stratified** (xoay vòng 4 key Groq + checkpoint `.jsonl`) và mở khóa thêm nhánh đối chứng **Bonus `P6`: Zero-shot Speech-LLM (`Qwen2-Audio-7B-Instruct` 4-bit)** trên GPU 16GB!
 > 3. **Khóa 3 Hợp đồng JSON ngay Ngày 1–2** để cả 4 thành viên làm song song 100% không chờ nhau.
 >
 > Bộ công thức & ngưỡng đánh giá chi tiết xem tại: `Project2_Evaluation_Metrics.md`

@@ -6,6 +6,7 @@ Hệ thống **AI Examiner cho IELTS Speaking chuyên sâu nhánh Pronunciation*
 - [Project2_Pronunciation_Plan.md](./Project2_Pronunciation_Plan.md) — Kiến trúc tổng thể, câu hỏi nghiên cứu, thiết kế thực nghiệm & 10 công trình tham khảo (2021–2026)
 - [Project2_Team_Plan_4Members.md](./Project2_Team_Plan_4Members.md) — Kế hoạch Sprint 14 ngày (09/12 → 23/12/2026) chia việc cho nhóm 4 người
 - [Project2_Evaluation_Metrics.md](./Project2_Evaluation_Metrics.md) — Chi tiết 5 nhóm chỉ số đánh giá (APA, MDD, Multi-L1 Fairness, Faithfulness, Latency)
+- [notebooks/README.md](./notebooks/README.md) — 3 Notebook chạy thực nghiệm quy mô lớn trên **Google Colab / Kaggle GPU** (Full 2,500 test `P4` LoRA + 500–1,000 test Ablation + Bonus `P6: Qwen2-Audio-7B` 4-bit)
 
 ## Phân vai 4 Thành viên & Nhánh Git
 

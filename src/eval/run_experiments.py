@@ -33,7 +33,7 @@ def append_checkpoint(checkpoint_path: Path, record: ExperimentRunRecord) -> Non
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Project 2 Ablation Experiments (B0..P5)")
-    parser.add_argument("--config", type=str, required=True, choices=["B0", "B1", "P1", "P2", "P3", "P4", "P5"])
+    parser.add_argument("--config", type=str, required=True, choices=["B0", "B1", "P1", "P2", "P3", "P4", "P5", "P6"])
     parser.add_argument("--evidence_dir", type=str, default="data/processed/evidence_cache")
     parser.add_argument("--output_jsonl", type=str, default="outputs/ablation_runs.jsonl")
     args = parser.parse_args()

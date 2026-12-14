@@ -96,7 +96,7 @@ class LoRAScoreResult(BaseModel):
 # Contract 3: Groq LLM Pronunciation Examiner Output (Owner: TV2)
 # ---------------------------------------------------------------------------
 
-ConfigID = Literal["B0", "B1", "P1", "P2", "P3", "P4", "P5"]
+ConfigID = Literal["B0", "B1", "P1", "P2", "P3", "P4", "P5", "P6"]
 
 
 class PronunciationSubScores(BaseModel):
