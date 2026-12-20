@@ -1,11 +1,10 @@
-"""TV1 — Speech-to-Text with word-level timestamps using Groq Whisper API (default)
-or local faster-whisper fallback.
-"""
+"""Cloud and local speech-to-text with word-level timestamps."""
 
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from typing import Optional
 
@@ -66,3 +65,57 @@ class AudioTranscriber:
             words=words,
             avg_confidence=round(avg_conf, 4),
         )
+
+
+class LocalAudioTranscriber:
+    """Run faster-whisper locally. The model can be downloaded on first use."""
+
+    def __init__(
+        self,
+        model_name: str = "base",
+        device: str = "cpu",
+        compute_type: str = "int8",
+    ):
+        self.model_name = model_name
+        self.device = device
+        self.compute_type = compute_type
+        self._model = None
+
+    def transcribe(self, audio_path: str | Path) -> TranscriptionResult:
+        path = Path(audio_path)
+        if not path.is_file():
+            raise FileNotFoundError(path)
+
+        if self._model is None:
+            from faster_whisper import WhisperModel
+
+            self._model = WhisperModel(
+                self.model_name, device=self.device, compute_type=self.compute_type
+            )
+
+        segments, _ = self._model.transcribe(
+            str(path),
+            language="en",
+            word_timestamps=True,
+            vad_filter=True,
+            condition_on_previous_text=False,
+            temperature=0.0,
+        )
+
+        texts: list[str] = []
+        words: list[WordTimestamp] = []
+        for segment in segments:
+            text = segment.text.strip()
+            if not text:
+                continue
+            texts.append(text)
+            for entry in segment.words or ():
+                word = entry.word.strip()
+                start, end, confidence = entry.start, entry.end, entry.probability
+                if not word or not all(isfinite(value) for value in (start, end, confidence)):
+                    continue
+                if 0.0 <= start < end and 0.0 <= confidence <= 1.0:
+                    words.append(WordTimestamp(word, start, end, confidence))
+
+        avg_confidence = sum(word.confidence for word in words) / len(words) if words else 0.0
+        return TranscriptionResult(" ".join(texts), words, round(avg_confidence, 4))

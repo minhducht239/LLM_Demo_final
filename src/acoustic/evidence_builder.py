@@ -4,28 +4,44 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.asr.transcriber import AudioTranscriber
+from src.asr.transcriber import AudioTranscriber, LocalAudioTranscriber
 from src.acoustic.prosody import ProsodyAnalyzer
 from src.acoustic.segmental import SegmentalAnalyzer
 from src.schemas import AcousticEvidenceReport
 
 
+class NoSpeechDetectedError(ValueError):
+    """The local transcriber returned no text for the clip."""
+
+
 class AcousticEvidenceBuilder:
-    """End-to-end TV1 frontend turning an audio file into AcousticEvidenceReport."""
+    """Build acoustic evidence from audio, with an opt-in local ASR backend."""
 
     def __init__(
         self,
-        transcriber: AudioTranscriber | None = None,
+        transcriber: AudioTranscriber | LocalAudioTranscriber | None = None,
         segmental: SegmentalAnalyzer | None = None,
         prosody: ProsodyAnalyzer | None = None,
+        *,
+        local: bool = False,
     ):
-        self.transcriber = transcriber or AudioTranscriber()
-        self.segmental = segmental or SegmentalAnalyzer()
+        if local and isinstance(transcriber, AudioTranscriber):
+            raise ValueError("Local mode requires a local transcriber.")
+        self.transcriber = transcriber if transcriber is not None else (
+            LocalAudioTranscriber() if local else AudioTranscriber()
+        )
+        self.local = local or isinstance(self.transcriber, LocalAudioTranscriber)
+        self.segmental = segmental or SegmentalAnalyzer(include_acoustic_coverage=self.local)
         self.prosody = prosody or ProsodyAnalyzer()
 
     def build(self, audio_path: str | Path, sample_id: str) -> AcousticEvidenceReport:
         audio_str = str(audio_path)
-        asr_res = self.transcriber.transcribe_groq(audio_str)
+        if self.local:
+            asr_res = self.transcriber.transcribe(audio_str)
+            if not asr_res.transcript.strip():
+                raise NoSpeechDetectedError("No English speech was transcribed from the clip.")
+        else:
+            asr_res = self.transcriber.transcribe_groq(audio_str)
         word_details = self.segmental.analyze_words(audio_str, asr_res.words)
         prosody_summary = self.prosody.analyze(audio_str, asr_res.words)
 

@@ -22,6 +22,19 @@ acoustic:
   monotone_std_semitone_threshold: 1.8
   min_pause_sec: 0.25
 
+pronunciation_reference:
+  minimum_clip_seconds: 5
+  maximum_clip_seconds: 90
+  minimum_rms: 0.001
+  maximum_clipping_fraction: 0.03
+  minimum_scored_words: 12
+  minimum_word_coverage: 0.50
+  minimum_asr_confidence: 0.65
+  # C1, B2, B1, A2. Experimental segmental thresholds, not fitted to CEFR labels.
+  maximum_mean_phone_edit_ratios: [0.10, 0.23, 0.38, 1.0]
+  review_minimum_phone_edit_ratio: 0.50
+  review_minimum_asr_confidence: 0.90
+
 lora:
   base_model: "microsoft/wavlm-base-plus"
   lora_r: 8

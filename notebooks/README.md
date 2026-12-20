@@ -1,5 +1,13 @@
 # Notebooks Thực nghiệm trên Google Colab & Kaggle GPU
 
+## Chạy thử PyTorch với SpeechOcean762
+
+[Notebook 04](04_pytorch_wavlm_pronunciation.ipynb) chạy độc lập với repo Python. Dùng notebook này để so sánh WavLM đóng băng và WavLM + LoRA trên điểm độ chính xác phát âm cấp câu đọc. Bắt đầu với `SMOKE = True`, sau đó chạy lại với `SMOKE = False` nếu muốn đánh giá đầy đủ. Chạy cùng seed cho cả hai giá trị `USE_LORA`; điểm validation chọn checkpoint, tập test dùng ở cuối lượt chạy.
+
+Trên Colab, tải notebook qua menu File rồi chọn GPU trong Runtime. Trên Kaggle, import notebook, chọn GPU trong Accelerator và bật Internet để tải dữ liệu cùng checkpoint công khai. File kết quả nằm trong `outputs/wavlm_so762_*`. Bộ Speak & Improve của dự án được xử lý local.
+
+## Notebook thực nghiệm cũ
+
 Thư mục này chứa 3 notebook chuẩn hóa để đẩy toàn bộ khối lượng huấn luyện & benchmark quy mô lớn lên **Kaggle GPU (`P100 16GB` / `T4 x2` — 30 giờ/tuần miễn phí)** hoặc **Google Colab (`T4 16GB`)**, giải phóng máy cục bộ và mở rộng quy mô test lên **500–2,500 mẫu**.
 
 ## Thứ tự chạy chuẩn (Pipeline 3 bước)

@@ -23,6 +23,10 @@ class WordPronunciationDetail(BaseModel):
     canonical_ipa: str = Field(..., description="Expected dictionary/G2P IPA")
     spoken_ipa: str = Field(..., description="Observed spoken IPA from acoustic model")
     gop_score: float = Field(..., description="Goodness of Pronunciation log-posterior score (higher is better)")
+    phone_edit_ratio: float | None = Field(
+        default=None, ge=0.0, le=1.0,
+        description="Normalized phone edit distance from a plausible dictionary pronunciation",
+    )
     error_type: Literal["none", "substitution", "deletion", "insertion", "multiple"] = "none"
     severity: Literal["none", "low", "medium", "high"] = Field(
         default="none",

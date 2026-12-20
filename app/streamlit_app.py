@@ -1,14 +1,14 @@
-"""TV4 — Project 2 Interactive Streamlit Demo (4 Tabs).
-
-Runs immediately out-of-the-box in Mock Mode using `tests/mocks/*.json` so all 4 members
-can verify visualizations before full live acoustic + LoRA integration on Day 5 (13/12).
-"""
+"""Streamlit demo for pronunciation assessment of a single English clip."""
 
 from __future__ import annotations
 
+from hashlib import sha256
 import json
+import logging
 from pathlib import Path
+import subprocess
 import sys
+from tempfile import TemporaryDirectory
 
 ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
@@ -17,9 +17,132 @@ if str(ROOT_DIR) not in sys.path:
 import plotly.graph_objects as go
 import streamlit as st
 
-from src.schemas import AcousticEvidenceReport, ExaminerOutput, LoRAScoreResult
+from src.llm.local_feedback import generate_feedback
+from src.schemas import AcousticEvidenceReport, ExaminerOutput, LoRAScoreResult, WordPronunciationDetail
 
 MOCK_DIR = ROOT_DIR / "tests" / "mocks"
+LOGGER = logging.getLogger(__name__)
+AUDIO_FORMATS = {"wav": "audio/wav", "mp3": "audio/mpeg", "m4a": "audio/mp4", "flac": "audio/flac"}
+
+
+def _play_word(audio: bytes, extension: str, issue: WordPronunciationDetail) -> bytes:
+    duration = issue.end_sec - issue.start_sec
+    if duration <= 0:
+        raise ValueError("Invalid word interval")
+
+    with TemporaryDirectory(prefix="pronunciation-word-") as directory:
+        clip_path = Path(directory) / f"clip.{extension}"
+        word_path = Path(directory) / "word.wav"
+        clip_path.write_bytes(audio)
+        subprocess.run(
+            [
+                "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
+                "-ss", str(issue.start_sec), "-i", str(clip_path), "-t", str(duration),
+                "-vn", "-ac", "1", "-ar", "16000", str(word_path),
+            ],
+            check=True,
+            capture_output=True,
+            timeout=15,
+        )
+        return word_path.read_bytes()
+
+
+def render_live() -> None:
+    st.caption("Thu âm hoặc tải lên một đoạn nói tự do bằng tiếng Anh.")
+    source = st.radio("Nguồn âm thanh", ["Micrô", "Tệp âm thanh"], horizontal=True)
+    if source == "Micrô":
+        clip = st.audio_input("Thu âm")
+        extension = "wav"
+    else:
+        clip = st.file_uploader("Tải tệp âm thanh", type=list(AUDIO_FORMATS))
+        extension = Path(clip.name).suffix.lower().lstrip(".") if clip is not None else None
+
+    if clip is None or extension not in AUDIO_FORMATS:
+        st.session_state.pop("live_clip_result", None)
+        return
+
+    audio = clip.getvalue()
+    clip_id = (extension, sha256(audio).hexdigest())
+    cached = st.session_state.get("live_clip_result")
+    if cached is not None and cached["clip_id"] != clip_id:
+        st.session_state.pop("live_clip_result", None)
+        cached = None
+
+    if source != "Micrô":
+        st.audio(audio, format=AUDIO_FORMATS[extension])
+    if cached is None and st.button("Đánh giá phát âm", type="primary"):
+        try:
+            with st.spinner("Đang phân tích âm thanh…"):
+                if "pronunciation_assessor" not in st.session_state:
+                    from src.pronunciation import PronunciationAssessor
+
+                    st.session_state.pronunciation_assessor = PronunciationAssessor()
+                with TemporaryDirectory(prefix="pronunciation-clip-") as directory:
+                    path = Path(directory) / f"clip.{extension}"
+                    path.write_bytes(audio)
+                    assessment = st.session_state.pronunciation_assessor.assess(path)
+        except Exception:
+            LOGGER.exception("Clip assessment failed")
+            st.error("Không thể phân tích đoạn thu. Hãy thử lại hoặc chọn tệp âm thanh khác.")
+            return
+
+        st.session_state.live_clip_result = {
+            "clip_id": clip_id,
+            "assessment": assessment,
+        }
+        st.rerun()
+
+    if cached is None:
+        return
+
+    assessment = cached["assessment"]
+    if assessment.level is None:
+        st.warning("Chưa đủ dữ liệu để ước lượng mức phát âm")
+    else:
+        st.metric("Mức phát âm tham chiếu CEFR", assessment.level)
+    if assessment.reason:
+        st.write(assessment.reason)
+
+    issues = sorted(assessment.issues, key=lambda issue: issue.start_sec)
+    words_to_play = issues or assessment.review_words
+    if words_to_play:
+        st.subheader("Lỗi phát âm nghi ngờ" if issues else "Từ nên nghe lại")
+        if not issues:
+            st.caption("Có khác biệt âm học ở các từ này. Hãy nghe lại để kiểm tra từ và cách phát âm.")
+        rows = []
+        for word in words_to_play:
+            row = {
+                "Từ": word.word,
+                "Thời gian (giây)": f"{word.start_sec:.2f}–{word.end_sec:.2f}",
+            }
+            if issues:
+                row["IPA mục tiêu"] = f"/{word.canonical_ipa}/"
+                row["IPA quan sát"] = f"[{word.spoken_ipa}]" if word.spoken_ipa else "∅"
+            rows.append(row)
+        st.table(rows)
+        selected = st.selectbox(
+            "Nghe lại từng từ",
+            range(len(words_to_play)),
+            index=None,
+            placeholder="Chọn từ và mốc thời gian",
+            format_func=lambda index: f"{words_to_play[index].word} ({words_to_play[index].start_sec:.2f} giây)",
+            key=f"live_word_{extension}_{clip_id[1]}",
+        )
+        if selected is not None:
+            try:
+                if cached.get("word_index") != selected:
+                    cached["word_audio"] = _play_word(audio, extension, words_to_play[selected])
+                    cached["word_index"] = selected
+                st.audio(cached["word_audio"], format="audio/wav")
+            except (OSError, subprocess.SubprocessError, ValueError):
+                st.warning("Không phát được đoạn này. Bạn có thể nghe lại bản thu theo mốc thời gian.")
+
+    if issues or assessment.level is not None:
+        st.subheader("Gợi ý luyện phát âm")
+        if "feedback" not in cached:
+            with st.spinner("Đang chuẩn bị gợi ý…"):
+                cached["feedback"] = generate_feedback(issues)
+        st.write(cached["feedback"])
 
 
 @st.cache_data
@@ -64,23 +187,13 @@ def render_radar_chart(out: ExaminerOutput) -> go.Figure:
     return fig
 
 
-def main() -> None:
-    st.set_page_config(page_title="IELTS Pronunciation AI Examiner (Project 2)", layout="wide")
-    st.title("🎙️ IELTS Speaking AI Examiner — Pronunciation (Project 2)")
-    st.caption("Audio-Aware Hybrid (Wav2Vec2-IPA + Praat Prosody + RAG + WavLM-LoRA + Groq Llama-3.3-70B)")
-
-    mode = st.sidebar.radio("Chế độ chạy Demo", ["Mock Sample (Chạy nhanh không cần Key)", "Live Audio (Groq + RTX 4060)"])
+def render_mock() -> None:
     evidence, lora, out_b0, out_p5 = load_mock_bundle()
 
-    if mode.startswith("Live"):
-        st.sidebar.info("Live Mode sẽ kết nối trực tiếp TV1 (Acoustic) + TV3 (LoRA) + TV2 (Groq) sau mốc tích hợp M2 (13/12).")
-        st.audio_input("Thu âm câu trả lời IELTS Speaking của bạn")
-
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "1. Live Examiner & IPA Heatmap",
-        "2. Prosody & Intonation (F0)",
-        "3. So sánh B0 (Text-Only) vs. P5 (Audio-Aware)",
-        "4. Benchmark & Multi-L1 Dashboard",
+    tab1, tab2, tab3 = st.tabs([
+        "Bằng chứng phát âm",
+        "Ngữ điệu (F0)",
+        "So sánh B0 và P5",
     ])
 
     with tab1:
@@ -140,9 +253,16 @@ def main() -> None:
             st.write("**Feedback:**", out_p5.feedback)
             st.caption("✅ P5 bắt chính xác 3 lỗi âm vị trọng yếu có mốc thời gian + cảnh báo ngữ điệu monotone (F0 std = 1.45 st).")
 
-    with tab4:
-        st.subheader("Benchmark & Multi-L1 Fairness Dashboard")
-        st.info("TV4 nối trực tiếp file CSV/PNG kết quả thực nghiệm từ TV3 (`outputs/ablation_summary.csv`) vào tab này ở Ngày 8–9 (16–17/12).")
+
+def main() -> None:
+    st.set_page_config(page_title="Đánh giá phát âm tiếng Anh", layout="wide")
+    st.title("Đánh giá phát âm tiếng Anh")
+    mode = st.sidebar.radio("Chế độ", ["Đánh giá bản thu", "Thử nghiệm với dữ liệu mẫu"])
+    if mode == "Đánh giá bản thu":
+        render_live()
+    else:
+        st.session_state.pop("live_clip_result", None)
+        render_mock()
 
 
 if __name__ == "__main__":
