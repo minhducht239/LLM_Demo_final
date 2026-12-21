@@ -2,7 +2,7 @@
 
 - **Ngày lập / Cập nhật:** 21/12/2026 (đã chốt định hướng phát triển theo commit `488b675`)
 - **Định hướng đã chốt:** **Local-first · CEFR Phonological Control (A2–C1) · Bằng chứng âm học tách biệt LLM local (Ollama) · Đánh giá chọn lọc (Selective Prediction)**. Các thành phần Cloud/Groq và kế hoạch IELTS 4-tab cũ (`Project2_Pronunciation_Plan.md`, `notebooks/01–03`) giữ vai trò tài liệu tham khảo / đối chứng tùy chọn.
-- **Quyết định kiến trúc liên quan:** [ADR-0001](../adr/0001-acoustic-evidence-for-pronunciation.md) · [ADR-0002](../adr/0002-local-pronunciation-evolution.md) · [Thuật ngữ dự án](../../GLOSSARY.md) · [Giải thích thuật ngữ chuyên môn (Mục 8)](#8-giải-thích-thuật-ngữ-chuyên-môn-trong-kế-hoạch)
+- **Quyết định kiến trúc liên quan:** [ADR-0001](../adr/0001-acoustic-evidence-for-pronunciation.md) · [ADR-0002](../adr/0002-local-pronunciation-evolution.md) · [Thuật ngữ dự án](../../GLOSSARY.md) · [Giải thích thuật ngữ (Mục 8)](#8-giải-thích-thuật-ngữ-chuyên-môn-trong-kế-hoạch) · [Công thức toán học chi tiết (Mục 9)](#9-hệ-thống-công-thức-chi-tiết-các-chỉ-số-đánh-giá-phục-vụ-viết-báo-cáo)
 - **Phạm vi đối chiếu:** Khuyến nghị nghiên cứu trong [chat.md](../../chat.md) đối chiếu với hiện trạng mã nguồn, thực nghiệm, bộ chỉ số đánh giá ([src/eval/metrics.py](../../src/eval/metrics.py)) và tài liệu dự án tại commit `488b675`.
 
 ---
@@ -417,3 +417,193 @@ Phần này giải thích ngắn gọn, dễ tra cứu toàn bộ các thuật n
 | **Checkpoint Weights & JSONL Resume** | Tệp lưu trọng số đã huấn luyện (`.pt`, `.safetensors`, `.npz`, adapter LoRA); **JSONL Resume** ghi kết quả từng mẫu theo từng dòng để nếu quá trình benchmark bị ngắt có thể chạy tiếp mà không mất tiến độ. | `outputs/si_baseline/weights.npz`, `notebooks/04` (`regression_head.pt`, `lora_adapter/`), `src/eval/run_experiments.py`. |
 | **Smoke Test (`SMOKE = True/False`)** | Lượt chạy thử nhanh trên tập rất nhỏ (1 epoch, vài chục clip) để kiểm tra đường ống dữ liệu, kích thước tensor và bước lưu file hoạt động trơn tru trước khi chạy benchmark đầy đủ trên GPU. | Biến `SMOKE` trong `notebooks/04_pytorch_wavlm_pronunciation.ipynb`. |
 | **Masked Mean Pooling & `SmoothL1Loss`** | Khi các clip trong một batch có độ dài khác nhau và được đệm 0 (*padding*), **Masked Mean Pooling** chỉ tính trung bình trên các khung thật; **SmoothL1Loss** (Huber) giảm tác động của mẫu ngoại lai (*outlier*) hơn MSE nhưng vẫn mượt quanh 0. | Lớp `Scorer` và vòng lặp huấn luyện trong `notebooks/04_pytorch_wavlm_pronunciation.ipynb`. |
+
+---
+
+## 9. Hệ thống Công thức Chi tiết các Chỉ số Đánh giá (Phục vụ Viết Báo cáo)
+
+Mục này trình bày đầy đủ công thức toán học, định nghĩa ký hiệu, miền giá trị và chiều tối ưu ($\uparrow$ càng cao càng tốt, $\downarrow$ càng thấp càng tốt) cho toàn bộ 7 tầng chỉ số đánh giá để có thể trích dẫn trực tiếp vào báo cáo nghiên cứu / đồ án.
+
+---
+
+### 9.1. Nhóm A — Tiền xử lý Nói Tự do (Unscripted ASR & Alignment)
+
+1. **Word Error Rate (`WER` $\downarrow$) & Content-Word WER (`CW-WER` $\downarrow$):**
+   Với chuỗi từ chuẩn tham chiếu có độ dài $N_{\text{ref}}$, số lỗi thay thế $S$, lược bỏ $D$, chèn thêm $I$ thu được bằng thuật toán khoảng cách Levenshtein:
+   $$\text{WER} = \frac{S + D + I}{N_{\text{ref}}}$$
+   Khi lọc chỉ giữ lại tập **từ nội dung** (*content words*: danh, động, tính, trạng từ), ta thu được $\text{CW-WER}$ phản ánh trực tiếp độ dễ hiểu (*intelligibility*). Tương tự, tính ở mức ký tự ta có $\text{CER}$.
+
+2. **ASR Over-Correction Rate (`OCR` $\downarrow$):**
+   Gọi $\mathcal{M}_{\text{true}}$ là tập các từ bị phát âm sai thật (do người gán nhãn xác nhận), và $\hat{w}_j, c_j$ lần lượt là từ và độ tin cậy do ASR trả về với ngưỡng $\tau$ (ví dụ $\tau = 0.80$):
+   $$\text{OCR} = \frac{\left|\{ j \in \mathcal{M}_{\text{true}} : \hat{w}_j = w_j^{\text{canon}} \;\land\; c_j \ge \tau \}\right|}{|\mathcal{M}_{\text{true}}|}$$
+   Miền giá trị $[0, 1]$: cho biết tỷ lệ lỗi phát âm thật bị ASR tự "chữa" thành từ đúng với độ tự tin cao.
+
+3. **Word Boundary Alignment Shift ($\Delta t_{\text{word}}$ $\downarrow$, đơn vị ms):**
+   Với mỗi từ khớp $j \in \{1, \dots, M\}$ có mốc thời gian chuẩn $[t_{j,\text{start}}, t_{j,\text{end}}]$ và mốc dự đoán $[\hat{t}_{j,\text{start}}, \hat{t}_{j,\text{end}}]$:
+   $$\Delta t_j = \frac{|\hat{t}_{j,\text{start}} - t_{j,\text{start}}| + |\hat{t}_{j,\text{end}} - t_{j,\text{end}}|}{2} \times 1000 \;\; (\text{ms})$$
+   Báo cáo phân vị trung vị (`p50`) và phân vị 90 (`p90`) trên toàn bộ từ khớp.
+
+---
+
+### 9.2. Nhóm B — Phát hiện & Chẩn đoán Lỗi Âm vị (MDD & Multi-L1 Fairness)
+
+Xét ma trận nhầm lẫn mức âm vị với 4 đại lượng: **TA** (*True Acceptance*: đọc đúng, máy báo đúng), **TR** (*True Rejection*: đọc sai, máy bắt đúng lỗi — lớp dương tính), **FR** (*False Rejection*: đọc đúng, máy báo lỗi oan), **FA** (*False Acceptance*: đọc sai, máy bỏ sót). Trong tập **TR**, chia tiếp thành **CD** (*Correct Diagnosis*: chẩn đoán đúng âm thực tế) và **DE** (*Diagnosis Error*: chẩn đoán sai âm thực tế).
+
+1. **Phoneme Error Rate (`PER` $\downarrow$):**
+   $$\text{PER} = \frac{\sum_{u=1}^{U} \text{Levenshtein}(P_u^{\text{ref}}, P_u^{\text{hyp}})}{\sum_{u=1}^{U} |P_u^{\text{ref}}|}$$
+   trong đó $P_u^{\text{ref}}$ và $P_u^{\text{hyp}}$ là chuỗi âm vị IPA chuẩn và chuỗi giải mã của câu $u$.
+
+2. **Bộ chỉ số MDD cơ bản:**
+   $$\text{FRR} = \frac{\text{FR}}{\text{TA} + \text{FR}} \;(\downarrow), \qquad \text{FAR} = \frac{\text{FA}}{\text{FA} + \text{TR}} \;(\downarrow)$$
+   $$\text{Precision} = \frac{\text{TR}}{\text{TR} + \text{FR}} \;(\uparrow), \qquad \text{Recall} = \frac{\text{TR}}{\text{TR} + \text{FA}} \;(\uparrow)$$
+   $$F_1 = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}} \;(\uparrow), \qquad \text{DetAcc} = \frac{\text{TA} + \text{TR}}{\text{TA} + \text{TR} + \text{FR} + \text{FA}} \;(\uparrow)$$
+   $$\text{DER} = \frac{\text{DE}}{\text{CD} + \text{DE}} \;(\downarrow)$$
+
+3. **Recall theo từng loại lỗi & đặc thù tiếng Việt (`Del-Recall`, `Final-Del Recall`, `Cluster Recall` $\uparrow$):**
+   Gọi $\mathcal{E}_{\text{type}}$ là tập các lỗi thật thuộc nhóm cần đo (ví dụ: lược phụ âm cuối *final consonant deletion* hoặc rút gọn cụm phụ âm *cluster reduction*):
+   $$\text{Recall}_{\text{type}} = \frac{\left|\{ e \in \mathcal{E}_{\text{type}} : \text{hệ thống phát hiện đúng lỗi } e \}\right|}{|\mathcal{E}_{\text{type}}|}$$
+
+4. **Functional-Load-Weighted F1 (`FL-F1` $\uparrow$):**
+   Gán trọng số tải chức năng $w_k \in \{1.0 \text{ (High)},\; 0.5 \text{ (Medium)},\; 0.1 \text{ (Low/Accent)}\}$ cho từng âm vị/vị trí $k$:
+   $$\text{FL-P} = \frac{\sum_{k \in \text{TR}} w_k}{\sum_{k \in \text{TR}} w_k + \sum_{k \in \text{FR}} w_k}, \qquad \text{FL-R} = \frac{\sum_{k \in \text{TR}} w_k}{\sum_{k \in \text{TR}} w_k + \sum_{k \in \text{FA}} w_k}$$
+   $$\text{FL-F1} = \frac{2 \cdot \text{FL-P} \cdot \text{FL-R}}{\text{FL-P} + \text{FL-R}}$$
+
+5. **Chỉ số không phụ thuộc ngưỡng trên điểm GOP liên tục (`AUC-ROC` $\uparrow$, `PR-AUC` $\uparrow$, `EER` $\downarrow$):**
+   Với điểm bất thường $s_k = -\text{GOP}_k$ và ngưỡng quét $\theta$:
+   $$\text{TPR}(\theta) = \frac{\text{TR}(\theta)}{\text{TR}(\theta) + \text{FA}(\theta)}, \qquad \text{FPR}(\theta) = \frac{\text{FR}(\theta)}{\text{TA}(\theta) + \text{FR}(\theta)}$$
+   $$\text{AUC-ROC} = \int_0^1 \text{TPR}\big(\text{FPR}^{-1}(u)\big)\,du, \qquad \text{PR-AUC} = \int_0^1 \text{Precision}\big(\text{Recall}^{-1}(r)\big)\,dr$$
+   $$\text{EER} = \text{FRR}(\theta^*) \quad \text{tại } \theta^* \text{ thỏa } \text{FRR}(\theta^*) = \text{FAR}(\theta^*)$$
+
+6. **Cross-L1 Fairness ($\sigma_{\text{L1}}$ $\downarrow$, $\Delta_{\text{L1}}$ $\downarrow$):**
+   Với $G$ nhóm ngôn ngữ mẹ đẻ ($G = 6$ trong L2-ARCTIC) và chỉ số $m_g \in \{\text{F1}_g, \text{FRR}_g\}$ của từng nhóm $g$:
+   $$\bar{m}_{\text{L1}} = \frac{1}{G}\sum_{g=1}^{G} m_g, \qquad \sigma_{\text{L1}} = \sqrt{\frac{1}{G}\sum_{g=1}^{G} (m_g - \bar{m}_{\text{L1}})^2}, \qquad \Delta_{\text{L1}} = \max_{g} m_g - \min_{g} m_g$$
+
+---
+
+### 9.3. Nhóm C — Siêu đoạn tính (Suprasegmental & Acoustic Feature Metrics)
+
+1. **Vocalic / Syllabic `nPVI` (Grabe & Low, 2002):**
+   Với chuỗi độ dài $m$ khoảng nguyên âm (hoặc âm tiết) liên tiếp $d_1, d_2, \dots, d_m$:
+   $$\text{nPVI} = \frac{100}{m - 1} \sum_{k=1}^{m-1} \left| \frac{d_k - d_{k+1}}{(d_k + d_{k+1})/2} \right|$$
+   *(Lưu ý: Tiếng Anh thường có Vocalic nPVI cao ~55–70, khác biệt rõ với nhịp đều từng âm tiết.)*
+
+2. **Chuẩn hóa Cao độ sang Semitone (`st`) & Độ biến thiên Ngữ điệu:**
+   Với tập $T$ khung hữu thanh có tần số cơ bản $f_t > 0$ và trung bình $\bar{f} = \frac{1}{T}\sum_{t=1}^{T} f_t$:
+   $$s_t = 12 \log_2\!\left(\frac{f_t}{\bar{f}}\right), \qquad \sigma_{st} = \sqrt{\frac{1}{T}\sum_{t=1}^{T} (s_t - \bar{s})^2}, \qquad \text{Range}_{st} = Q_{0.95}(s) - Q_{0.05}(s)$$
+
+3. **Chất lượng trích xuất $F_0$ (`GPE` $\downarrow$, `VDE` $\downarrow$):**
+   $$\text{GPE} = \frac{\left|\{ t \in \mathcal{V}_{\text{both}} : |\hat{f}_t - f_t| > 0.20 \, f_t \}\right|}{|\mathcal{V}_{\text{both}}|}, \qquad \text{VDE} = \frac{N_{v \to u} + N_{u \to v}}{N_{\text{frames}}}$$
+   trong đó $\mathcal{V}_{\text{both}}$ là tập khung hữu thanh ở cả chuẩn và dự đoán; $N_{v \to u}, N_{u \to v}$ là số khung nhầm hữu thanh↔vô thanh.
+
+4. **Word Stress Detection (`Macro-F1` $\uparrow$):**
+   Gồm 2 lớp (*đúng trọng âm* vs *sai trọng âm* trên từ $\ge 2$ âm tiết):
+   $$\text{Macro-F1} = \frac{1}{C}\sum_{c=1}^{C} F_{1,c}$$
+
+---
+
+### 9.4. Nhóm D — Chấm điểm Phát âm (APA Regression, Ordinal CEFR & Calibration)
+
+Gọi $y = (y_1, \dots, y_N)$ là điểm người chấm (ground truth) và $\hat{y} = (\hat{y}_1, \dots, \hat{y}_N)$ là điểm hệ thống dự đoán trên $N$ mẫu (hoặc $N$ thí sinh), với trung bình $\bar{y}, \bar{\hat{y}}$.
+
+1. **Pearson Correlation Coefficient (`PCC` $\uparrow$, miền $[-1, 1]$):**
+   $$r = \frac{\sum_{i=1}^{N} (y_i - \bar{y})(\hat{y}_i - \bar{\hat{y}})}{\sqrt{\sum_{i=1}^{N} (y_i - \bar{y})^2}\;\sqrt{\sum_{i=1}^{N} (\hat{y}_i - \bar{\hat{y}})^2}}$$
+
+2. **Spearman Rank Correlation (`SRCC` $\uparrow$, miền $[-1, 1]$):**
+   Áp dụng công thức Pearson trên vector thứ hạng $R(y_i)$ và $R(\hat{y}_i)$; khi không có giá trị trùng hạng:
+   $$\rho = 1 - \frac{6\sum_{i=1}^{N} \big(R(y_i) - R(\hat{y}_i)\big)^2}{N(N^2 - 1)}$$
+
+3. **Sai số tuyệt đối & bình phương (`MAE` $\downarrow$, `MSE` $\downarrow$, `RMSE` $\downarrow$):**
+   $$\text{MAE} = \frac{1}{N}\sum_{i=1}^{N} |\hat{y}_i - y_i|, \qquad \text{MSE} = \frac{1}{N}\sum_{i=1}^{N} (\hat{y}_i - y_i)^2, \qquad \text{RMSE} = \sqrt{\text{MSE}}$$
+
+4. **Quadratic Weighted Kappa (`QWK` $\uparrow$, miền $[-1, 1]$):**
+   Rời rạc hóa điểm về $K$ mức thứ tự nguyên $\{0, 1, \dots, K-1\}$ (ví dụ $K=4$ cho CEFR A2–C1; $K=19$ cho IELTS 0–9 bước 0.5; $K=11$ cho SpeechOcean762 0–10). Gọi $O_{ij}$ là ma trận quan sát, $E_{ij} = \frac{1}{N}\big(\sum_b O_{ib}\big)\big(\sum_a O_{aj}\big)$ là ma trận kỳ vọng độc lập, và trọng số phạt bậc 2 $w_{ij} = \frac{(i - j)^2}{(K - 1)^2}$:
+   $$\kappa_w = 1 - \frac{\sum_{i=0}^{K-1}\sum_{j=0}^{K-1} w_{ij}\, O_{ij}}{\sum_{i=0}^{K-1}\sum_{j=0}^{K-1} w_{ij}\, E_{ij}}$$
+
+5. **Intraclass Correlation Coefficient `ICC(2,1)` ($\uparrow$, Two-way random, single measure, absolute agreement):**
+   Với $n = N$ đối tượng và $k = 2$ nguồn chấm (người và máy), tính tổng bình phương trung bình hàng $MS_R$, cột $MS_C$ và sai số $MS_E$ từ bảng ANOVA hai chiều:
+   $$\text{ICC}(2,1) = \frac{MS_R - MS_E}{MS_R + (k - 1)MS_E + \frac{k(MS_C - MS_E)}{n}}$$
+
+6. **Exact Agreement (`Exact%` $\uparrow$) & Adjacent Agreement (`Adj%` $\uparrow$):**
+   $$\text{Exact} = \frac{1}{N}\sum_{i=1}^{N} \mathbb{I}(\hat{y}_i = y_i), \qquad \text{Adj}_\delta = \frac{1}{N}\sum_{i=1}^{N} \mathbb{I}(|\hat{y}_i - y_i| \le \delta)$$
+   với $\delta = 0.5$ cho IELTS Band, $\delta = 1.0$ cho SpeechOcean762, hoặc $\delta = 1$ bậc cho CEFR A2–C1 (và tỷ lệ sai nặng $\text{Off-by-2+} = \frac{1}{N}\sum_{i=1}^{N}\mathbb{I}(|\hat{y}_i - y_i| \ge 2)$).
+
+7. **Mean Signed Bias (lý tưởng $\approx 0$) & Score Compression Ratio (`SCR`, lý tưởng $\approx 1$):**
+   $$\text{Bias} = \frac{1}{N}\sum_{i=1}^{N} (\hat{y}_i - y_i), \qquad \text{SCR} = \frac{\sigma(\hat{y})}{\sigma(y)} = \frac{\sqrt{\frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i - \bar{\hat{y}})^2}}{\sqrt{\frac{1}{N}\sum_{i=1}^{N}(y_i - \bar{y})^2}}$$
+
+8. **Hiệu chỉnh Xác suất CEFR (`ECE` $\downarrow$, `Multi-class Brier Score` $\downarrow$):**
+   Khi mô hình xuất phân phối xác suất $\hat{p}_i = (\hat{p}_{i,1}, \dots, \hat{p}_{i,K})$ cho $K=4$ lớp CEFR, chia độ tự tin $\hat{c}_i = \max_k \hat{p}_{i,k}$ vào $M$ khoảng $B_1, \dots, B_M$:
+   $$\text{ECE} = \sum_{m=1}^{M} \frac{|B_m|}{N}\,\big|\text{acc}(B_m) - \text{conf}(B_m)\big|, \qquad \text{Brier} = \frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K} \big(\hat{p}_{i,k} - \mathbb{I}(y_i = k)\big)^2$$
+
+9. **Human–AI Gap ($\Delta_{\text{human}}$, càng gần $0$ càng tốt):**
+   $$\Delta_{\text{human}}(M) = M(\hat{y}_{\text{AI}}, y_{\text{consensus}}) - M(y_{\text{Human A}}, y_{\text{Human B}})$$
+   trong đó $M \in \{\text{PCC}, \text{QWK}, \text{ICC}(2,1), \text{Adj}_{0.5}\}$.
+
+---
+
+### 9.5. Nhóm E — Đánh giá Chọn lọc (Selective Prediction / Abstention)
+
+Gọi $g(x_i) \in \{0, 1\}$ là hàm cổng chấp nhận chấm ($g(x_i) = 1$ khi gán mức CEFR, $g(x_i) = 0$ khi trả `level = None`), và $\ell(y_i, \hat{y}_i)$ là hàm tổn thất (ví dụ $|\hat{y}_i - y_i|$ cho MAE hoặc $\mathbb{I}(\hat{y}_i \ne y_i)$ cho lỗi phân lớp):
+
+1. **Coverage ($c$ $\uparrow$) & Selective Risk ($\hat{R}$ $\downarrow$):**
+   $$c = \frac{1}{N}\sum_{i=1}^{N} g(x_i), \qquad \hat{R}(f, g) = \frac{\sum_{i=1}^{N} g(x_i)\,\ell(y_i, \hat{y}_i)}{\sum_{i=1}^{N} g(x_i)}$$
+
+2. **Area Under Risk–Coverage Curve (`AURC` $\downarrow$):**
+   Sắp xếp các mẫu theo điểm độ tin cậy/độ phủ $\kappa(x_i)$ **giảm dần** ($\kappa_{(1)} \ge \kappa_{(2)} \ge \dots \ge \kappa_{(N)}$). Với mỗi mức phủ $c_k = k / N$ ($k = 1, \dots, N$), tính rủi ro tích lũy $\hat{R}(c_k) = \frac{1}{k}\sum_{j=1}^{k} \ell_{(j)}$:
+   $$\text{AURC} = \frac{1}{N}\sum_{k=1}^{N} \hat{R}(c_k) = \frac{1}{N}\sum_{k=1}^{N} \left(\frac{1}{k}\sum_{j=1}^{k} \ell_{(j)}\right)$$
+   *(Mẹo báo cáo: vẽ đường cong $\hat{R}(c_k)$ theo $c_k$ và so sánh thêm với **E-AURC** $= \text{AURC} - \text{AURC}_{\text{oracle}}$ để tách lỗi xếp hạng độ tin cậy khỏi lỗi mô hình.)*
+
+3. **Abstention Precision / Recall / F1 ($\uparrow$):**
+   Gọi $a_i = \mathbb{I}(\text{clip } i \text{ thật sự không đủ chất lượng để chấm})$ và $\hat{a}_i = 1 - g(x_i)$:
+   $$P_{\text{abs}} = \frac{\sum_i \hat{a}_i a_i}{\sum_i \hat{a}_i}, \qquad R_{\text{abs}} = \frac{\sum_i \hat{a}_i a_i}{\sum_i a_i}, \qquad F_{1,\text{abs}} = \frac{2 P_{\text{abs}} R_{\text{abs}}}{P_{\text{abs}} + R_{\text{abs}}}$$
+
+---
+
+### 9.6. Nhóm F — Đánh giá Thành phần LLM & RAG
+
+1. **Strict Structured Evidence Precision, Recall & F1 ($\uparrow$):**
+   Gọi $\mathcal{E}_{\text{LLM}}$ là tập các mục bằng chứng LLM trích dẫn, $\mathcal{E}_{\text{ac}}^{\text{sig}}$ là tập các lỗi âm học mức *High/Medium* trong `AcousticEvidenceReport`, và hàm khớp chặt $\text{match}(e, a) = 1$ khi và chỉ khi khớp đồng thời `(word, error_type/category, expected/spoken IPA, |t_LLM - t_ac| <= 0.15s)`:
+   $$P_{\text{ev}} = \frac{|\{ e \in \mathcal{E}_{\text{LLM}} : \exists a \in \mathcal{E}_{\text{ac}},\; \text{match}(e, a) \}|}{|\mathcal{E}_{\text{LLM}}|}, \qquad R_{\text{ev}} = \frac{|\{ a \in \mathcal{E}_{\text{ac}}^{\text{sig}} : \exists e \in \mathcal{E}_{\text{LLM}},\; \text{match}(e, a) \}|}{|\mathcal{E}_{\text{ac}}^{\text{sig}}|}$$
+   $$F_{1,\text{ev}} = \frac{2\,P_{\text{ev}}\,R_{\text{ev}}}{P_{\text{ev}} + R_{\text{ev}}}$$
+   *(Quy ước biên: nếu $|\mathcal{E}_{\text{ac}}^{\text{sig}}| > 0$ nhưng $|\mathcal{E}_{\text{LLM}}| = 0$ thì $R_{\text{ev}} = 0$ và $F_{1,\text{ev}} = 0$, chấm dứt lỗi thưởng 1.0 cho phản hồi im lặng.)*
+
+2. **Atomic Fact Faithfulness (`FActScore / RAGAS` $\uparrow$), Hallucination Rate ($\downarrow$) & Contradiction Rate ($\downarrow$):**
+   Tách văn bản phản hồi thành $C$ mệnh đề nguyên tử (*atomic claims*), phân loại thành $C_{\text{sup}}$ (*Supported*), $C_{\text{unsup}}$ (*Unsupported*), $C_{\text{contra}}$ (*Contradicted*), với $C = C_{\text{sup}} + C_{\text{unsup}} + C_{\text{contra}}$:
+   $$\text{Faithfulness} = \frac{C_{\text{sup}}}{C}, \qquad \text{Hallucination} = \frac{C_{\text{unsup}} + C_{\text{contra}}}{C}, \qquad \text{Contradiction} = \frac{C_{\text{contra}}}{C}$$
+
+3. **Test-Retest Consistency (`Mean Std` $\downarrow$, `Krippendorff's α` $\uparrow$):**
+   Chạy lặp $K$ lần trên $N$ mẫu, thu ma trận điểm $S \in \mathbb{R}^{N \times K}$:
+   $$\bar{\sigma} = \frac{1}{N}\sum_{i=1}^{N} \sqrt{\frac{1}{K - 1}\sum_{r=1}^{K} (S_{i,r} - \bar{S}_i)^2}$$
+   Với thang đo khoảng (*interval metric*), bất đồng quan sát $D_o$ và bất đồng kỳ vọng $D_e$:
+   $$D_o = \frac{2}{N K (K - 1)} \sum_{i=1}^{N} \sum_{1 \le r < r' \le K} (S_{i,r} - S_{i,r'})^2, \qquad D_e = \frac{2}{NK(NK - 1)} \sum_{u < v} (s_u - s_v)^2 = 2\,\text{Var}_{\text{ddof}=1}(S)$$
+   $$\alpha = 1 - \frac{D_o}{D_e}$$
+
+4. **RAG Retrieval Metrics (`Rubric Recall@k` $\uparrow$, `Context Precision@k` $\uparrow$):**
+   $$\text{Recall@}k = \frac{1}{N}\sum_{i=1}^{N} \mathbb{I}\!\left(\exists d \in \mathcal{R}_k(i) : |b(d) - y_i| \le 0.5\right), \qquad \text{Precision@}k = \frac{1}{N}\sum_{i=1}^{N} \frac{|\mathcal{R}_k(i) \cap \mathcal{R}_{\text{rel}}(i)|}{k}$$
+
+5. **G-Eval / LLM-as-a-Judge Score ($\uparrow$) & Pairwise Win-Rate (chống Position Bias):**
+   Với xác suất token $p(s)$ cho từng mức điểm $s \in \{1, 2, 3, 4, 5\}$ trên tiêu chí $c$:
+   $$\text{G-Eval}_c = \sum_{s=1}^{5} s \cdot p(s)$$
+   Khi chấm đối đầu A vs. B bằng 2 lượt hoán đổi vị trí $(A, B)$ và $(B, A)$, A chỉ tính thắng trên mẫu $i$ khi thắng nhất quán cả hai lượt:
+   $$\text{WinRate}(A > B) = \frac{1}{N}\sum_{i=1}^{N} \mathbb{I}\!\left(\text{Judge}_i(A, B) = A \;\land\; \text{Judge}_i(B, A) = A\right)$$
+
+---
+
+### 9.7. Nhóm G — Kiểm định Ý nghĩa Thống kê & Chỉ số Kỹ thuật Hệ thống
+
+1. **Cluster / Speaker Paired Bootstrap 95% Confidence Interval:**
+   Gọi tập $S$ thí sinh độc lập trong tập test. Lặp $B$ lần ($B = 1000\text{–}2000$): ở mỗi lần $b$, lấy mẫu có hoàn lại $S$ thí sinh (giữ nguyên toàn bộ clip thuộc mỗi thí sinh được chọn) để tính chênh lệch metric $\Delta^{(b)} = M(\hat{y}_B^{(b)}, y^{(b)}) - M(\hat{y}_A^{(b)}, y^{(b)})$:
+   $$\text{CI}_{95\%} = \left[ Q_{0.025}\!\left(\{\Delta^{(b)}\}_{b=1}^{B}\right),\; Q_{0.975}\!\left(\{\Delta^{(b)}\}_{b=1}^{B}\right) \right]$$
+   Cải thiện có ý nghĩa thống kê ở mức $\alpha = 0.05$ khi khoảng $\text{CI}_{95\%}$ không chứa $0$.
+
+2. **Williams' Test (Kiểm định chênh lệch 2 hệ số Pearson phụ thuộc trên cùng tập test):**
+   So sánh $H_0: r_{yA} = r_{yB}$ với $r_{AB} = \text{PCC}(\hat{y}_A, \hat{y}_B)$ trên $N$ mẫu (bậc tự do $df = N - 3$):
+   $$|R| = 1 - r_{yA}^2 - r_{yB}^2 - r_{AB}^2 + 2\,r_{yA}\,r_{yB}\,r_{AB}, \qquad \bar{r} = \frac{r_{yA} + r_{yB}}{2}$$
+   $$t = (r_{yA} - r_{yB})\,\sqrt{\frac{(N - 1)(1 + r_{AB})}{2\left(\frac{N - 1}{N - 3}\right)|R| + \bar{r}^2 (1 - r_{AB})^3}} \sim t_{N-3}$$
+
+3. **Paired Permutation Test (cho $\Delta \text{MAE}$ hoặc $\Delta \text{QWK}$):**
+   Với sai số từng mẫu/thí sinh $d_i = \ell(\hat{y}_{A,i}, y_i) - \ell(\hat{y}_{B,i}, y_i)$ và chênh lệch quan sát $\Delta_{\text{obs}} = \frac{1}{N}\sum_i d_i$, thực hiện $B$ lần đảo dấu ngẫu nhiên $s_i^{(b)} \in \{-1, +1\}$:
+   $$p = \frac{1 + \sum_{b=1}^{B} \mathbb{I}\!\left(\left|\frac{1}{N}\sum_{i=1}^{N} s_i^{(b)} d_i\right| \ge |\Delta_{\text{obs}}|\right)}{B + 1}$$
+
+4. **Chỉ số Kỹ thuật Vận hành (Local Engineering Metrics):**
+   $$\text{RTF} = \frac{T_{\text{process}}}{T_{\text{audio}}} \;(\downarrow), \qquad \text{JSON Validity} = \frac{N_{\text{valid}}}{N_{\text{total}}} \;(\uparrow), \qquad \text{Fallback Rate} = \frac{N_{\text{fallback}}}{N_{\text{LLM calls}}} \;(\downarrow)$$
+   Báo cáo thêm phân vị độ trễ $Q_{0.50}(T_{\text{process}})$ (`p50`) và $Q_{0.95}(T_{\text{process}})$ (`p95`) tách riêng theo từng chặng (`FFmpeg`, `ASR`, `Segmental`, `Prosody`, `Scorer`, `Ollama`).
