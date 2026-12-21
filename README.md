@@ -7,10 +7,17 @@ Bản đầu dùng mức chênh lệch giữa chuỗi âm vị quan sát và cá
 Mục **Từ nên nghe lại** xuất hiện khi một số từ có chênh lệch âm học đáng kể và chưa đủ bằng chứng để xác định lỗi cụ thể. Người học có thể phát riêng đoạn ghi âm tương ứng.
 
 ## Tài liệu Dự án
-- [Project2_Pronunciation_Plan.md](./Project2_Pronunciation_Plan.md) — Kiến trúc tổng thể, câu hỏi nghiên cứu, thiết kế thực nghiệm & 10 công trình tham khảo (2021–2026)
-- [Project2_Team_Plan_4Members.md](./Project2_Team_Plan_4Members.md) — Kế hoạch Sprint 14 ngày (09/12 → 23/12/2026) chia việc cho nhóm 4 người
-- [Project2_Evaluation_Metrics.md](./Project2_Evaluation_Metrics.md) — Chi tiết 5 nhóm chỉ số đánh giá (APA, MDD, Multi-L1 Fairness, Faithfulness, Latency)
-- [notebooks/README.md](./notebooks/README.md) — 3 Notebook chạy thực nghiệm quy mô lớn trên **Google Colab / Kaggle GPU** (Full 2,500 test `P4` LoRA + 500–1,000 test Ablation + Bonus `P6: Qwen2-Audio-7B` 4-bit)
+
+### Định hướng hiện hành (Local CEFR A2–C1 & Bằng chứng âm học)
+- [docs/wiki/index.md](./docs/wiki/index.md) — Wiki tổng hợp quyết định kiến trúc ([ADR-0001](./docs/adr/0001-acoustic-evidence-for-pronunciation.md), [ADR-0002](./docs/adr/0002-local-pronunciation-evolution.md)) và nhật ký thực nghiệm demo
+- [docs/research/pronunciation-research-report.md](./docs/research/pronunciation-research-report.md) — Báo cáo nghiên cứu đối chiếu, khung chỉ số đánh giá 7 tầng (Audio + LLM) và backlog cải tiến theo thứ tự ưu tiên
+- [GLOSSARY.md](./GLOSSARY.md) — Thuật ngữ thống nhất của nhánh Pronunciation local
+- [notebooks/README.md](./notebooks/README.md) — Hướng dẫn chạy benchmark PyTorch WavLM (`04_pytorch_wavlm_pronunciation.ipynb`) và các notebook GPU
+
+### Tài liệu kế hoạch ban đầu (Tham khảo / Đối chứng mở rộng)
+- [Project2_Pronunciation_Plan.md](./Project2_Pronunciation_Plan.md) — Thiết kế đề xuất ban đầu (Groq Cloud, IELTS Band 0–9, 10 công trình tham khảo 2021–2026)
+- [Project2_Team_Plan_4Members.md](./Project2_Team_Plan_4Members.md) — Kế hoạch Sprint 14 ngày chia việc nhóm 4 người
+- [Project2_Evaluation_Metrics.md](./Project2_Evaluation_Metrics.md) — Tổng quan 5 nhóm chỉ số đánh giá nền tảng (được mở rộng thành khung 7 tầng trong báo cáo nghiên cứu)
 
 ## Phân vai 4 Thành viên & Nhánh Git
 
