@@ -6,6 +6,8 @@
 
 Trên Colab, tải notebook qua menu File rồi chọn GPU trong Runtime. Trên Kaggle, import notebook, chọn GPU trong Accelerator và bật Internet để tải dữ liệu cùng checkpoint công khai. File kết quả nằm trong `outputs/wavlm_so762_*`. Bộ Speak & Improve của dự án được xử lý local.
 
+Nếu đã chạy cell cài đặt của bản Notebook 04 cũ, hãy bắt đầu phiên Colab/Kaggle mới và chạy cell cài đặt trong bản cập nhật trước khi import. Bản cập nhật dùng Transformers 5 và đọc trực tiếp SpeechOcean762 từ file Parquet với PyArrow để tránh giới hạn phiên bản Hub và fsspec của thư viện cũ.
+
 ## Notebook thực nghiệm cũ
 
 Thư mục này chứa 3 notebook chuẩn hóa để đẩy toàn bộ khối lượng huấn luyện & benchmark quy mô lớn lên **Kaggle GPU (`P100 16GB` / `T4 x2` — 30 giờ/tuần miễn phí)** hoặc **Google Colab (`T4 16GB`)**, giải phóng máy cục bộ và mở rộng quy mô test lên **500–2,500 mẫu**.

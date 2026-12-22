@@ -19,3 +19,11 @@ Mức mô tả cách người học kiểm soát phát âm trong một **Clip n�
 **Bằng chứng phát âm**  
 Đoạn âm thanh đi kèm nhận định về cách phát âm, chẳng hạn một từ có dấu hiệu thay âm, với mốc thời gian để người học nghe lại.
 
+**Chẩn đoán lỗi âm vị**
+
+Nhận định về một âm bị thay, thiếu hoặc chèn so với cách đọc kỳ vọng của từ.
+
+**Phản hồi phát âm**
+
+Lời giải thích cho người học dựa trên bằng chứng phát âm đã chọn, có thể kèm gợi ý luyện tập.
+

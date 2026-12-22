@@ -44,11 +44,15 @@ MFCC_BASIS = np.cos(
 )
 
 
-def load_train_clips(data_root: Path):
+def load_corpus_paths(data_root: Path) -> tuple[Path, dict]:
     config_path = data_root / "text_generate" / "config" / "si_paths.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     root = (config_path.parent.parent / config["root"]).resolve()
-    train = config["train"]
+    return root, config["train"]
+
+
+def load_train_clips(data_root: Path):
+    root, train = load_corpus_paths(data_root)
     score_lines = (root / train["sla"]["P1"]).read_text(encoding="utf-8-sig").splitlines()
     scores = {}
     for line in score_lines:
