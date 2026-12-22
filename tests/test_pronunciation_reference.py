@@ -194,3 +194,91 @@ def test_stage3_openpa_fusion_promotes_multi_phone_content_errors():
     assert len(promoted) == 1
     assert promoted[0].error_type == "multiple"
     assert promoted[0].severity == "high"
+
+
+def test_evidence_card_retriever_and_postcheck_validation():
+    from src.llm.evidence_card import build_evidence_card
+    from src.llm.examiner import IELTSLLMExaminer
+    from src.llm.validate import validate_examiner_output
+    from src.rag.retriever import DeterministicIELTSRetriever
+
+    fixture = Path(__file__).parent / "mocks" / "sample_evidence.json"
+    report = AcousticEvidenceReport.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+    issue1 = report.words[1].model_copy(
+        update={
+            "word": "rush",
+            "start_sec": 34.26,
+            "end_sec": 34.68,
+            "canonical_ipa": "ɹ ʌ ʃ",
+            "spoken_ipa": "ɹ ɑ ʃ",
+            "error_type": "substitution",
+            "severity": "medium",
+            "error_detail": "Tentative phone substitution /ʌ/ → /ɑ/",
+            "error_pattern": "sub:ʌ>ɑ",
+        }
+    )
+    review1 = report.words[2].model_copy(
+        update={"word": "suitcase", "start_sec": 40.08, "end_sec": 41.00, "error_type": "none", "error_detail": "OpenPA 5.8/10"}
+    )
+    openpa = OpenPAUtteranceScore(accuracy=7.9, fluency=7.2, prosodic=7.1, total=7.14)
+    card = build_evidence_card(report, [issue1], [review1], openpa)
+
+    assert card.suggested_band_range == (6.0, 7.0)
+    assert len(card.confirmed_patterns) == 1
+    assert card.confirmed_patterns[0].pattern_id == "P1"
+    assert card.confirmed_patterns[0].error_pattern == "sub:ʌ>ɑ"
+    assert "<candidate_report" in card.rendered_xml
+
+    retriever = DeterministicIELTSRetriever()
+    blocks = retriever.retrieve_blocks(card)
+    assert "<rubric>" in blocks["rubric_xml"]
+    assert "sub:ʌ>ɑ" in blocks["pattern_notes_xml"]
+    assert len(blocks["selected_anchor_ids"]) == 2
+
+    # Post-check catches fabricated evidence ID + out-of-range band + unknown timestamp
+    bad_payload = {
+        "pronunciation_band": 8.5,
+        "band_range_used": [6.0, 7.0],
+        "indicator_assessment": [
+            {"indicator": "control", "evidence_ids": ["P99"], "judgement": "Lỗi nặng", "status": "assessed"}
+        ],
+        "rubric_justification": "Test",
+        "priority_patterns": [{"id": "P99", "why": "Fake"}],
+        "review_suggestions": [],
+        "feedback_vi": "Thí sinh mắc lỗi rõ tại 99.99s trên từ không có trong thẻ.",
+        "practice_drills": ["Drill 1"],
+    }
+    res = validate_examiner_output(bad_payload, card, blocks["anchor_forbidden_texts"], sanitize=True)
+    assert not res.valid
+    assert any("invalid_evidence_ids" in v for v in res.violations)
+    assert any("band_out_of_range" in v for v in res.violations)
+    assert any("unknown_timestamps_in_feedback" in v for v in res.violations)
+    assert res.output is not None
+    assert res.output.pronunciation_band == 7.5  # clamped to 7.0 + 0.5
+    assert res.output.priority_patterns == []    # invalid P99 stripped
+
+    # Examiner retry loop recovers cleanly on attempt 2
+    good_payload = {
+        "pronunciation_band": 6.5,
+        "band_range_used": [6.0, 7.0],
+        "indicator_assessment": [
+            {"indicator": "control", "evidence_ids": ["P1"], "judgement": "Lặp lại P1", "status": "assessed"}
+        ],
+        "rubric_justification": "Khớp Band 6.5.",
+        "priority_patterns": [{"id": "P1", "why": "Độ tải chức năng trung bình"}],
+        "review_suggestions": ["suitcase 40.08s"],
+        "feedback_vi": "Bài nói đạt khoảng Band 6.5 với lỗi P1 tại 34.26s.",
+        "practice_drills": ["He was in a rush to cut the budget."],
+    }
+    calls = {"n": 0}
+
+    def fake_llm(sys_p: str, usr_p: str, temp: float) -> str:
+        calls["n"] += 1
+        return json.dumps(bad_payload if calls["n"] == 1 else good_payload, ensure_ascii=False)
+
+    meta = IELTSLLMExaminer(retriever=retriever, llm_fn=fake_llm).examine(card)
+    assert calls["n"] == 2
+    assert meta.retries_used == 1
+    assert not meta.passed_first_try
+    assert meta.final_violations == []
+    assert meta.output.pronunciation_band == 6.5

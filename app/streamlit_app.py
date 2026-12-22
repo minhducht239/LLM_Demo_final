@@ -17,6 +17,8 @@ if str(ROOT_DIR) not in sys.path:
 import plotly.graph_objects as go
 import streamlit as st
 
+from src.llm.evidence_card import build_evidence_card
+from src.llm.examiner import IELTSLLMExaminer
 from src.llm.local_feedback import generate_feedback
 from src.schemas import AcousticEvidenceReport, ExaminerOutput, LoRAScoreResult, WordPronunciationDetail
 
@@ -103,17 +105,46 @@ def render_live() -> None:
     assessment = cached["assessment"]
     if assessment.level is None:
         st.warning("Chưa đủ dữ liệu để ước lượng mức phát âm")
-    elif assessment.openpa is not None:
-        c1, c2, c3, c4, c5 = st.columns(5)
-        c1.metric("Tổng thể (OpenPA)", f"{assessment.openpa.total:.1f} / 10")
-        c2.metric("Độ chính xác", f"{assessment.openpa.accuracy:.1f} / 10")
-        c3.metric("Độ trôi chảy", f"{assessment.openpa.fluency:.1f} / 10")
-        c4.metric("Ngữ điệu", f"{assessment.openpa.prosodic:.1f} / 10")
-        c5.metric("Tham chiếu CEFR", assessment.level)
+        if assessment.reason:
+            st.caption(assessment.reason)
     else:
-        st.metric("Mức phát âm tham chiếu CEFR", assessment.level)
-    if assessment.reason:
-        st.caption(assessment.reason)
+        if "examiner_meta" not in cached and assessment.evidence is not None:
+            with st.spinner("Đang đối chiếu IELTS Rubric & sinh nhận xét giám khảo (LLM Examiner)…"):
+                card = build_evidence_card(
+                    assessment.evidence,
+                    assessment.issues,
+                    assessment.review_words,
+                    assessment.openpa,
+                )
+                cached["evidence_card"] = card
+                cached["examiner_meta"] = IELTSLLMExaminer(backend="auto").examine(card)
+
+        ex_meta = cached.get("examiner_meta")
+        if ex_meta is not None and assessment.openpa is not None:
+            ex = ex_meta.output
+            c1, c2, c3, c4, c5 = st.columns(5)
+            c1.metric(
+                "IELTS Pronunciation Band",
+                f"Band {ex.pronunciation_band:.1f}",
+                delta=f"Khoảng gợi ý {ex.band_range_used[0]:.1f}–{ex.band_range_used[1]:.1f}",
+            )
+            c2.metric("OpenPA Tổng thể", f"{assessment.openpa.total:.1f} / 10")
+            c3.metric("Độ chính xác", f"{assessment.openpa.accuracy:.1f} / 10")
+            c4.metric("Độ trôi chảy", f"{assessment.openpa.fluency:.1f} / 10")
+            c5.metric("Ngữ điệu", f"{assessment.openpa.prosodic:.1f} / 10")
+            st.caption(
+                f"Backend Examiner: `{ex_meta.backend_used}` | Post-check lần 1: "
+                f"{'Đạt' if ex_meta.passed_first_try else f'Retry ({ex_meta.retries_used})'} | "
+                "Khoảng IELTS Band ánh xạ tạm từ OpenPA (chưa hiệu chỉnh trên nhãn giám khảo người)."
+            )
+        elif assessment.openpa is not None:
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("OpenPA Tổng thể", f"{assessment.openpa.total:.1f} / 10")
+            c2.metric("Độ chính xác", f"{assessment.openpa.accuracy:.1f} / 10")
+            c3.metric("Độ trôi chảy", f"{assessment.openpa.fluency:.1f} / 10")
+            c4.metric("Ngữ điệu", f"{assessment.openpa.prosodic:.1f} / 10")
+        else:
+            st.metric("Mức phát âm tham chiếu", assessment.level)
 
     issues = sorted(assessment.issues, key=lambda issue: issue.start_sec)
     review_words = sorted(assessment.review_words, key=lambda word: word.start_sec)
@@ -187,16 +218,41 @@ def render_live() -> None:
                 st.plotly_chart(fig_f0, use_container_width=True)
 
     if issues or assessment.level is not None:
-        st.subheader("Gợi ý luyện phát âm")
-        if "feedback" not in cached:
-            with st.spinner("Đang chuẩn bị gợi ý…"):
-                prosody = assessment.evidence.prosody if assessment.evidence is not None else None
-                cached["feedback"] = generate_feedback(
-                    issues,
-                    prosody=prosody,
-                    openpa=assessment.openpa,
-                )
-        st.write(cached["feedback"])
+        ex_meta = cached.get("examiner_meta")
+        card = cached.get("evidence_card")
+        if ex_meta is not None:
+            ex = ex_meta.output
+            st.subheader("Nhận xét giám khảo IELTS Pronunciation (LLM Examiner)")
+            st.info(ex.feedback_vi)
+            st.markdown(f"**Cơ sở đối chiếu Rubric:** {ex.rubric_justification}")
+            if ex.indicator_assessment:
+                with st.expander("Đánh giá chi tiết 6 IELTS Key Indicators", expanded=True):
+                    st.table([
+                        {
+                            "Tiêu chí (Key Indicator)": item.indicator,
+                            "Mã bằng chứng": ", ".join(item.evidence_ids) if item.evidence_ids else "Prosody / Tổng quan",
+                            "Nhận định": item.judgement,
+                        }
+                        for item in ex.indicator_assessment
+                    ])
+            if ex.practice_drills:
+                st.markdown("**Bài tập luyện phát âm ưu tiên:**")
+                for idx_d, drill in enumerate(ex.practice_drills, 1):
+                    st.write(f"{idx_d}. {drill}")
+            if card is not None:
+                with st.expander("Xem Evidence Card (<candidate_report>) gửi tới LLM"):
+                    st.code(card.rendered_xml, language="xml")
+        else:
+            st.subheader("Gợi ý luyện phát âm")
+            if "feedback" not in cached:
+                with st.spinner("Đang chuẩn bị gợi ý…"):
+                    prosody = assessment.evidence.prosody if assessment.evidence is not None else None
+                    cached["feedback"] = generate_feedback(
+                        issues,
+                        prosody=prosody,
+                        openpa=assessment.openpa,
+                    )
+            st.write(cached["feedback"])
 
 
 @st.cache_data

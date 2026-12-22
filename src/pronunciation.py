@@ -220,9 +220,35 @@ class PronunciationAssessor:
                 for o_idx, r_idx in zip(range(i1, i2), range(j1, j2)):
                     openpa_by_rep[r_idx] = openpa_result.words[o_idx]
 
-        fused_issues = list(strict_issues)
-        issue_spans = {(w.start_sec, w.end_sec) for w in fused_issues}
+        # A6 Filtering Rules on strict Stage 3 issues (llm-examiner-strategy.md §4):
+        # - asr_confidence < 0.90 -> demote to review_words
+        # - short word (<= 2 phones) with only final deletion -> demote to review_words
+        # - OpenPA >= 8.0 AND phone_edit_ratio >= 0.50 (conflicting signal) -> demote to review_words
+        rep_idx_by_span = {(w.start_sec, w.end_sec): idx for idx, w in enumerate(report.words)}
+        fused_issues: list[WordPronunciationDetail] = []
+        issue_spans: set[tuple[float, float]] = set()
         review_candidates: list[tuple[float, WordPronunciationDetail]] = []
+
+        for iss in strict_issues:
+            r_idx = rep_idx_by_span.get((iss.start_sec, iss.end_sec))
+            ow = openpa_by_rep.get(r_idx) if r_idx is not None else None
+            o_acc = ow.accuracy if ow is not None else None
+            n_canon = len(iss.canonical_ipa.split())
+            demote_reason = None
+            if iss.asr_confidence < 0.90:
+                demote_reason = f"ASR conf thấp ({iss.asr_confidence:.2f})"
+            elif n_canon <= 2 and iss.error_type == "deletion":
+                demote_reason = "từ ngắn <= 2 âm vị"
+            elif o_acc is not None and o_acc >= 8.0 and (iss.phone_edit_ratio or 0.0) >= 0.50:
+                demote_reason = f"tín hiệu mâu thuẫn (OpenPA {o_acc:.1f}/10 vs edit {iss.phone_edit_ratio:.2f})"
+
+            if demote_reason is not None:
+                review_candidates.append(
+                    (o_acc if o_acc is not None else 8.5, iss.model_copy(update={"error_detail": demote_reason}))
+                )
+            else:
+                fused_issues.append(iss)
+                issue_spans.add((iss.start_sec, iss.end_sec))
 
         for r_idx, matched in enumerate(report.words):
             tok = report_tokens[r_idx]
@@ -230,26 +256,49 @@ class PronunciationAssessor:
                 continue
             if not tok or len(tok) < 3 or is_function_word(matched.word):
                 continue
-            if len(matched.canonical_ipa.split()) < 3 or matched.asr_confidence < 0.80:
+            if len(matched.canonical_ipa.split()) < 3:
                 continue
 
             edit = matched.phone_edit_ratio
             ow = openpa_by_rep.get(r_idx)
             o_acc = ow.accuracy if ow is not None else None
 
+            # Rule 1: low ASR confidence -> review_only, never confirmed issue
+            if matched.asr_confidence < 0.90:
+                if o_acc is not None and o_acc <= rev_o_max:
+                    review_candidates.append(
+                        (o_acc, matched.model_copy(update={"error_detail": f"OpenPA {o_acc:.1f}/10 (ASR conf {matched.asr_confidence:.2f})"}))
+                    )
+                continue
+
+            # Rule 2: conflicting signal (OpenPA >= 8.0 vs edit >= 0.50) -> review_only
+            if o_acc is not None and o_acc >= 8.0 and edit is not None and edit >= 0.50:
+                review_candidates.append(
+                    (o_acc, matched.model_copy(update={"error_detail": f"Tín hiệu mâu thuẫn (OpenPA {o_acc:.1f}/10, edit={edit:.2f})"}))
+                )
+                continue
+
             joint_confirmed = (
-                (edit is not None and o_acc is not None and edit >= e_min and o_acc <= o_max)
+                (edit is not None and o_acc is not None and edit >= e_min and o_acc < 8.0)
                 or (edit is not None and o_acc is not None and edit >= o_low_e_min and o_acc <= o_low_max)
                 or (o_acc is None and edit is not None and edit >= hi_e_min and matched.gop_score <= hi_gop_max)
             )
             if joint_confirmed:
                 severity = "high" if (o_acc is not None and o_acc <= 7.5) or (edit is not None and edit >= 0.65) else "medium"
                 score_note = f"OpenPA {o_acc:.1f}/10, " if o_acc is not None else ""
+                from src.acoustic.segmental import _infer_pattern_key
+
+                pat = _infer_pattern_key(
+                    tuple(matched.canonical_ipa.split()),
+                    tuple(matched.spoken_ipa.split()),
+                    "multiple",
+                )
                 promoted = matched.model_copy(
                     update={
                         "error_type": "multiple",
                         "severity": severity,
                         "error_detail": f"Sai khác đa âm vị ({score_note}edit={edit:.2f})",
+                        "error_pattern": pat,
                     }
                 )
                 fused_issues.append(promoted)

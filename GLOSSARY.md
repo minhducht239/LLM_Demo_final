@@ -10,8 +10,14 @@ Một đoạn ghi âm lời trả lời tiếng Anh không có văn bản đọc
 **Điểm nói tổng hợp S&I**  
 Điểm nói theo thang tương ứng CEFR do Speak & Improve cung cấp cho phần thi hoặc cả bài nộp. Điểm bao gồm nhiều khía cạnh của năng lực nói.
 
-**Mức phát âm tham chiếu CEFR**  
-Mức mô tả cách người học kiểm soát phát âm trong một **Clip nói tự do**, dựa trên độ dễ hiểu, độ rõ của các âm và cách dùng trọng âm, nhịp, ngữ điệu.
+**Khoảng IELTS Band gợi ý (IELTS Pronunciation Band 1–9)**  
+Thang điểm đầu ra duy nhất của LLM Examiner theo 6 *key indicators* của IELTS Speaking Pronunciation (thay thế mức tham chiếu CEFR theo [ADR-0003](docs/adr/0003-ielts-band-for-examiner.md)). Khoảng band gợi ý được ánh xạ tạm từ điểm `OpenPA (0–10)` và luôn đi kèm khoảng bất định `±0.5` cho tới khi được hiệu chỉnh trên nhãn giám khảo người.
+
+**Thẻ bằng chứng (Evidence Card)**  
+Bản tóm tắt ngắn gọn, tất định do Python dựng từ tầng âm học (`SCORE_ANCHOR`, `CONFIRMED_PATTERNS` gắn ID `P1, P2...`, `REVIEW_ONLY`, `PROSODY` theo phân vị, `DATA_QUALITY`) làm đầu vào duy nhất cho LLM Examiner thay vì JSON thô.
+
+**Mẫu lỗi (`error_pattern`)**  
+Khóa chuẩn hóa cho từng kiểu sai khác âm vị đã xác nhận (ví dụ `sub:ʌ>ɑ`, `del_final:t`, `del_final:z`), dùng để gom các lần lặp trong Evidence Card và tra cứu tất định ghi chú sư phạm + bài luyện tập trong `pattern_notes.json`.
 
 **Nhãn lỗi phát âm mức từ S&I**  
 Đánh dấu của người chú thích cho một từ có lỗi phát âm từ vựng trong transcript Speak & Improve. Đơn vị của nhãn là từ.

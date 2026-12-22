@@ -36,6 +36,10 @@ class WordPronunciationDetail(BaseModel):
         default=None,
         description="Compact diagnostic description, e.g. 'deletion of final /t/'",
     )
+    error_pattern: Optional[str] = Field(
+        default=None,
+        description="Normalized pattern key for deterministic KB lookup, e.g. 'sub:ʌ>ɑ', 'del_final:t'",
+    )
 
 
 class PitchPoint(BaseModel):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 import json
 from pathlib import Path
 import re
@@ -61,11 +62,12 @@ _LOW_FL_SUBSTITUTIONS = frozenset({
     ("ɹ", "l"), ("l", "ɹ"),
 })
 # Close dialectal / unstressed vowel pairs (US cot-caught merger & schwa reduction)
-# excluded from vowel substitution diagnoses to avoid accent false positives.
+# excluded from vowel substitution diagnoses and edit distance to avoid accent/symbol FPs.
 _IGNORED_VOWEL_PAIRS = frozenset({
     ("ə", "ʌ"), ("ʌ", "ə"),
     ("ə", "ɪ"), ("ɪ", "ə"),
     ("ə", "ʊ"), ("ʊ", "ə"),
+    ("ɚ", "ə"), ("ə", "ɚ"),
     ("ɑ", "ɔ"), ("ɔ", "ɑ"),
 })
 # Broad English phone normalization covering both facebook/wav2vec2-*-espeak-cv-ft
@@ -110,7 +112,11 @@ class PhonemeAlignmentOp:
 
 
 def _phones_match(expected: str, observed: str) -> bool:
-    return expected == observed or expected in _ALLOPHONES.get(observed, ())
+    return (
+        expected == observed
+        or expected in _ALLOPHONES.get(observed, ())
+        or (expected, observed) in _IGNORED_VOWEL_PAIRS
+    )
 
 
 def align_phonemes(
@@ -258,6 +264,221 @@ def _fit_pronunciation(
                 return expected, "deletion", len(expected) - 1
 
     return None
+
+
+def _ctc_phone_forced_align(
+    logp: np.ndarray,
+    word_canonical_phones: list[tuple[str, ...]],
+    ids_by_phone: dict[str, list[int]],
+    blank_id: int,
+) -> list[tuple[int, int] | None]:
+    """Viterbi CTC forced alignment of canonical utterance phones -> (start_frame, end_frame) per word."""
+    flat_phones: list[str] = []
+    word_spans: list[tuple[int, int] | None] = []
+    for phones in word_canonical_phones:
+        valid = [p for p in phones if ids_by_phone.get(p)]
+        if not valid:
+            word_spans.append(None)
+            continue
+        start_i = len(flat_phones)
+        flat_phones.extend(valid)
+        word_spans.append((start_i, len(flat_phones)))
+
+    t_steps, _ = logp.shape
+    n_phones = len(flat_phones)
+    if n_phones == 0 or t_steps < n_phones:
+        return [None] * len(word_canonical_phones)
+
+    phone_scores = np.empty((t_steps, n_phones), dtype=np.float32)
+    for i, ph in enumerate(flat_phones):
+        ids = ids_by_phone[ph]
+        if len(ids) == 1:
+            phone_scores[:, i] = logp[:, ids[0]]
+        else:
+            sub = logp[:, ids]
+            m = sub.max(axis=1, keepdims=True)
+            phone_scores[:, i] = m[:, 0] + np.log(np.exp(sub - m).sum(axis=1))
+
+    blank_scores = logp[:, blank_id]
+    n_states = 2 * n_phones + 1
+    dp = np.full((t_steps, n_states), -1e18, dtype=np.float64)
+    bp = np.zeros((t_steps, n_states), dtype=np.int32)
+    dp[0, 0] = blank_scores[0]
+    dp[0, 1] = phone_scores[0, 0]
+
+    for t in range(1, t_steps):
+        prev = dp[t - 1]
+        cur_best = prev.copy()
+        cur_bp = np.arange(n_states, dtype=np.int32)
+
+        cand1 = prev[:-1]
+        mask1 = cand1 > cur_best[1:]
+        cur_best[1:][mask1] = cand1[mask1]
+        cur_bp[1:][mask1] = np.arange(n_states - 1, dtype=np.int32)[mask1]
+
+        for s in range(3, n_states, 2):
+            k = s // 2
+            if flat_phones[k] != flat_phones[k - 1] and prev[s - 2] > cur_best[s]:
+                cur_best[s] = prev[s - 2]
+                cur_bp[s] = s - 2
+
+        emit = np.empty(n_states, dtype=np.float64)
+        emit[0::2] = blank_scores[t]
+        emit[1::2] = phone_scores[t]
+        dp[t] = cur_best + emit
+        bp[t] = cur_bp
+
+    end_state = n_states - 1 if dp[t_steps - 1, n_states - 1] >= dp[t_steps - 1, n_states - 2] else n_states - 2
+    path = np.zeros(t_steps, dtype=np.int32)
+    cur = end_state
+    for t in range(t_steps - 1, -1, -1):
+        path[t] = cur
+        cur = int(bp[t, cur])
+
+    phone_frames: dict[int, list[int]] = defaultdict(list)
+    for t, s in enumerate(path):
+        if s % 2 == 1:
+            phone_frames[s // 2].append(t)
+
+    out: list[tuple[int, int] | None] = []
+    for span in word_spans:
+        if span is None:
+            out.append(None)
+            continue
+        frames = [f for pi in range(span[0], span[1]) for f in phone_frames.get(pi, ())]
+        if not frames:
+            out.append(None)
+            continue
+        out.append((min(frames), max(frames) + 1))
+    return out
+
+
+def _infer_pattern_key(
+    expected: tuple[str, ...],
+    spoken: tuple[str, ...],
+    error_type: str,
+    changed: int | None = None,
+) -> str | None:
+    if error_type == "substitution" and changed is not None:
+        return f"sub:{expected[changed]}>{spoken[changed]}"
+    if error_type == "deletion" and changed is not None:
+        if len(expected) >= 2 and expected[-2] in _CONSONANTS and expected[-1] in _CONSONANTS:
+            return "del_final_cluster"
+        return f"del_final:{expected[changed]}"
+    if error_type == "multiple":
+        ops = align_phonemes(expected, spoken, allow_allophones=True)
+        subs = [op for op in ops if op.op == "substitution"]
+        dels = [op for op in ops if op.op == "deletion"]
+        if len(subs) == 1 and not dels:
+            return f"sub:{subs[0].canonical}>{subs[0].spoken}"
+        if subs and any(op.canonical in _VOWELS and op.spoken in _VOWELS for op in subs):
+            vsub = next(op for op in subs if op.canonical in _VOWELS and op.spoken in _VOWELS)
+            return f"sub:{vsub.canonical}>{vsub.spoken}"
+        if len(expected) >= 2 and expected[-2] in _CONSONANTS and expected[-1] in _CONSONANTS and dels:
+            return "del_final_cluster"
+        return "multi_phone"
+    return None
+
+
+def _analyze_aligned_word(
+    word: WordTimestamp,
+    variants: set[tuple[str, ...]],
+    phones: list[_ObservedPhone],
+    posteriors: np.ndarray,
+    ids_by_phone: dict[str, list[int]],
+) -> WordPronunciationDetail | None:
+    """Analyze CTC-forced-aligned word phones for both edit ratio and strict pattern diagnosis."""
+    if not phones or not any(p.symbol != _UNMAPPED_PHONE for p in phones):
+        return None
+    spoken = tuple(p.symbol for p in phones)
+
+    # Best alignment across US/UK variants
+    best_ratio = float("inf")
+    expected = sorted(variants)[0]
+    best_alignment: list[PhonemeAlignmentOp] = []
+    for variant in sorted(variants):
+        alignment = align_phonemes(variant, spoken, allow_allophones=True)
+        ratio = sum(op.op != "match" for op in alignment) / max(len(variant), len(spoken))
+        if ratio < best_ratio:
+            expected, best_alignment, best_ratio = variant, alignment, ratio
+
+    # Compute GOP across aligned peaks
+    obs_iter = iter(phones)
+    target_posteriors: list[float] = []
+    for op in best_alignment:
+        if op.op == "deletion":
+            target_posteriors.append(0.0)
+            continue
+        ph = next(obs_iter)
+        if op.op == "match":
+            target_posteriors.append(ph.posterior)
+        elif op.op == "substitution":
+            ids = ids_by_phone.get(op.canonical, [])
+            target_posteriors.append(float(posteriors[ph.peak_frame, ids].sum()) if ids else 0.0)
+    gop = sum(log(max(p, 1e-8)) for p in target_posteriors) / max(len(target_posteriors), 1)
+
+    # Strict diagnosis on forced-aligned phones (content words >= 3 phones only)
+    error_type: Literal["none", "substitution", "deletion", "insertion", "multiple"] = "none"
+    severity: Literal["none", "low", "medium", "high"] = "none"
+    detail: str | None = None
+    pattern: str | None = None
+
+    if not is_function_word(word.word) and len(expected) >= 3 and best_ratio > 0.0:
+        fit = _fit_pronunciation(variants, spoken)
+        if fit is not None:
+            fit_exp, fit_type, changed = fit
+            if fit_type == "substitution" and changed is not None:
+                heard = phones[changed]
+                exp_ids = ids_by_phone.get(fit_exp[changed], [])
+                if not heard.from_compound_token and heard.posterior >= _MIN_SUBSTITUTION_POSTERIOR and exp_ids:
+                    error_type = "substitution"
+                    severity = _substitution_severity(fit_exp[changed], heard.symbol)
+                    detail = f"Tentative phone substitution /{fit_exp[changed]}/ → /{heard.symbol}/"
+                    pattern = _infer_pattern_key(fit_exp, spoken, "substitution", changed)
+            elif fit_type == "deletion" and changed is not None:
+                exp_ids = ids_by_phone.get(fit_exp[changed], [])
+                if exp_ids and all(p.posterior >= _MIN_DELETION_ANCHOR_POSTERIOR for p in phones):
+                    tail_start = phones[-1].peak_frame
+                    tail_end = min(posteriors.shape[0], tail_start + 8)
+                    tail_mass = float(posteriors[tail_start:tail_end, exp_ids].sum(axis=-1).max()) if tail_end > tail_start else 0.0
+                    if tail_mass <= _MAX_DELETION_TARGET_POSTERIOR:
+                        error_type = "deletion"
+                        severity = "high"
+                        detail = f"Deletion of final consonant /{fit_exp[changed]}/"
+                        pattern = _infer_pattern_key(fit_exp, spoken, "deletion", changed)
+        else:
+            # Check clean 1-vowel-sub + final-consonant-deletion (e.g. rushed: /ɹ ʌ ʃ t/ -> [ɹ ɑ ʃ])
+            subs = [op for op in best_alignment if op.op == "substitution"]
+            dels = [op for op in best_alignment if op.op == "deletion"]
+            ins = [op for op in best_alignment if op.op == "insertion"]
+            if (
+                not ins
+                and len(subs) == 1
+                and len(dels) == 1
+                and subs[0].canonical in _VOWELS
+                and subs[0].spoken in _VOWELS
+                and dels[0].canonical in _CONSONANTS
+                and all(p.posterior >= _MIN_PHONE_POSTERIOR for p in phones)
+            ):
+                error_type = "substitution"
+                severity = "medium"
+                detail = f"Tentative phone substitution /{subs[0].canonical}/ → /{subs[0].spoken}/ (+ weak final /{dels[0].canonical}/)"
+                pattern = f"sub:{subs[0].canonical}>{subs[0].spoken}"
+
+    return WordPronunciationDetail(
+        word=word.word,
+        start_sec=word.start_sec,
+        end_sec=word.end_sec,
+        asr_confidence=word.confidence,
+        canonical_ipa=" ".join(expected),
+        spoken_ipa=" ".join(spoken),
+        gop_score=round(gop, 4),
+        phone_edit_ratio=round(best_ratio, 4),
+        error_type=error_type,
+        severity=severity,
+        error_detail=detail,
+        error_pattern=pattern,
+    )
 
 
 class SegmentalAnalyzer:
@@ -521,8 +742,34 @@ class SegmentalAnalyzer:
             phone_edit_ratio=round(best_ratio, 4),
         )
 
+    def _infer_full_utterance_posteriors(self, mono: np.ndarray) -> np.ndarray:
+        """Infer frame-level posteriors across an utterance using overlapping 20s chunks."""
+        self.load_model()
+        chunk_s = 20 * _SAMPLE_RATE
+        overlap = 2 * _SAMPLE_RATE
+        if len(mono) <= 35 * _SAMPLE_RATE:
+            return self._infer_posteriors(mono)
+
+        stride = getattr(self, "_frame_stride", 320)
+        center = getattr(self, "_frame_center", 160.0)
+        chunks_p: list[np.ndarray] = []
+        pos = 0
+        while pos < len(mono):
+            c_start = max(0, pos - overlap)
+            c_end = min(len(mono), pos + chunk_s + overlap)
+            p = self._infer_posteriors(mono[c_start:c_end])
+            keep_end = min(len(mono), pos + chunk_s)
+            f_idxs = [
+                fi for fi in range(p.shape[0])
+                if pos <= (c_start + center + fi * stride) < keep_end
+            ]
+            if f_idxs:
+                chunks_p.append(p[f_idxs])
+            pos += chunk_s
+        return np.concatenate(chunks_p, axis=0) if chunks_p else self._infer_posteriors(mono)
+
     def analyze_words(self, audio_path: str, words: list[WordTimestamp]) -> list[WordPronunciationDetail]:
-        """Collect strict diagnoses and optionally score contextual phone agreement."""
+        """Run utterance-level CTC forced alignment (A3 Method 1) for accurate word boundaries."""
         if not words:
             return []
 
@@ -544,73 +791,77 @@ class SegmentalAnalyzer:
             self._lexicon = cmudict.dict()
 
         duration = len(mono) / _SAMPLE_RATE
-        details: list[WordPronunciationDetail] = []
         minimum_duration = (
             _MIN_CONTEXT_WORD_SECONDS if self.include_acoustic_coverage else _MIN_DIAGNOSTIC_WORD_SECONDS
         )
-        context_block = -1
-        for index, word in enumerate(words):
+
+        # Prepare canonical variants for every word in the transcript so Viterbi aligns the full utterance.
+        prepared = []
+        for word in words:
+            key = word.word.lower().replace("’", "'").strip(' ".,!?;:()[]“”')
+            variants = (
+                _dictionary_pronunciations(self._lexicon.get(key, ()), include_uk_non_rhotic=True)
+                if _WORD_PATTERN.fullmatch(key) is not None
+                else set()
+            )
+            primary = sorted(variants)[0] if variants else ()
+            prepared.append((word, key, variants, primary))
+
+        full_post = self._infer_full_utterance_posteriors(mono)
+        full_logp = np.log(np.clip(full_post, 1e-8, 1.0))
+        decoded_events = [
+            (phone.peak_frame, phone)
+            for phone in self._decode_phones(full_post)
+            if phone.posterior >= _MIN_PHONE_POSTERIOR
+        ]
+        n_frames = full_post.shape[0]
+        sec_per_frame = duration / max(n_frames, 1)
+
+        fa_spans = _ctc_phone_forced_align(
+            full_logp,
+            [item[3] for item in prepared],
+            self._ids_by_phone,
+            self._blank_id,
+        )
+
+        details: list[WordPronunciationDetail] = []
+        for index, (word, key, variants, primary) in enumerate(prepared):
             start, end = word.start_sec, word.end_sec
             if not all(isfinite(value) for value in (start, end, word.confidence)):
                 continue
             if not (_MIN_ASR_CONFIDENCE <= word.confidence <= 1.0 and 0.0 <= start < end <= duration + 0.02):
                 continue
             end = min(end, duration)
-            if not minimum_duration <= end - start <= 2.0:
-                continue
-            if index > 0 and start < words[index - 1].end_sec - 0.02:
-                continue
-            if index + 1 < len(words) and end > words[index + 1].start_sec + 0.02:
+            if not minimum_duration <= end - start <= 2.5 or not variants:
                 continue
 
-            key = word.word.lower().replace("’", "'").strip(" \".,!?;:()[]“”")
-            if _WORD_PATTERN.fullmatch(key) is None:
-                continue
-            variants = _dictionary_pronunciations(self._lexicon.get(key, ()))
-            if not variants:
-                continue
+            fa = fa_spans[index]
+            if fa is not None:
+                fa_start_f, fa_end_f = fa
+                # Use forced-aligned phonetic timestamps for accurate word playback & evidence
+                aligned_start = round(max(0.0, fa_start_f * sec_per_frame), 3)
+                aligned_end = round(min(duration, fa_end_f * sec_per_frame), 3)
+                if aligned_end <= aligned_start:
+                    aligned_start, aligned_end = start, end
+                word_phones = [
+                    p for f, p in decoded_events if (fa_start_f - 1) <= f < (fa_end_f + 1)
+                ]
+            else:
+                aligned_start, aligned_end = start, end
+                f_s = max(0, int(start / sec_per_frame))
+                f_e = min(n_frames, max(f_s + 1, int(end / sec_per_frame)))
+                word_phones = [p for f, p in decoded_events if f_s <= f < f_e]
 
-            start_sample, end_sample = round(start * _SAMPLE_RATE), round(end * _SAMPLE_RATE)
-            clip = mono[start_sample:end_sample]
-            if not _usable_signal(clip):
+            if not word_phones:
                 continue
-            bounded_word = WordTimestamp(word.word, start, end, word.confidence)
-            detail = None
-            if end - start >= _MIN_DIAGNOSTIC_WORD_SECONDS:
-                next_start = words[index + 1].start_sec if index + 1 < len(words) else duration
-                # Dynamic right padding: Whisper frequently ends phrase-final words 100-240ms
-                # early before pauses; extend up to min(next_start, end + 0.25s) to prevent
-                # false final-consonant deletions and recover clipped word endings.
-                pad_end_sec = min(duration, max(end + 0.08, min(next_start, end + 0.25)))
-                pad_end = round(pad_end_sec * _SAMPLE_RATE)
-                padded_clip = mono[start_sample:pad_end]
-                detail = self._analyze_slice(clip, bounded_word, variants, padded_clip=padded_clip)
-                if detail is None and next_start - end >= 0.06 and len(padded_clip) > len(clip):
-                    detail = self._analyze_slice(padded_clip, bounded_word, variants)
-
-            if self.include_acoustic_coverage:
-                block = (start_sample + end_sample) // (2 * _CONTEXT_WINDOW_SAMPLES)
-                if block != context_block:
-                    context_block = block
-                    context_start = max(0, block * _CONTEXT_WINDOW_SAMPLES - _CONTEXT_OVERLAP_SAMPLES)
-                    context_end = (block + 1) * _CONTEXT_WINDOW_SAMPLES + _CONTEXT_OVERLAP_SAMPLES
-                    context_audio = mono[context_start:context_end]
-                    if np.isfinite(context_audio).all():
-                        context_posteriors = self._infer_posteriors(context_audio)
-                        context_phones = [
-                            (context_start + self._frame_center + phone.peak_frame * self._frame_stride, phone)
-                            for phone in self._decode_phones(context_posteriors)
-                            if phone.posterior >= _MIN_PHONE_POSTERIOR
-                        ]
-                    else:
-                        context_phones = []
-                word_phones = [phone for sample, phone in context_phones if start_sample <= sample < end_sample]
-                if word_phones:
-                    context = self._analyze_context(bounded_word, variants, word_phones, context_posteriors)
-                    if detail is None:
-                        detail = context
-                    elif context is not None:
-                        detail.phone_edit_ratio = context.phone_edit_ratio
+            bounded_word = WordTimestamp(word.word, aligned_start, aligned_end, word.confidence)
+            detail = _analyze_aligned_word(
+                bounded_word,
+                variants,
+                word_phones,
+                full_post,
+                self._ids_by_phone,
+            )
             if detail is not None:
                 details.append(detail)
 

@@ -12,7 +12,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from src.llm.local_feedback import generate_feedback
+from src.llm.evidence_card import build_evidence_card
+from src.llm.examiner import IELTSLLMExaminer
 from src.pronunciation import PronunciationAssessor
 
 
@@ -31,6 +32,7 @@ def main() -> None:
         raise SystemExit(f"Không tìm thấy file âm thanh nào trong {AUDIO_DIR}")
 
     assessor = PronunciationAssessor()
+    examiner = IELTSLLMExaminer(backend="auto")
     json_records: list[dict] = []
     text_blocks: list[str] = []
 
@@ -39,18 +41,21 @@ def main() -> None:
         result = assessor.assess(wav)
         assess_sec = round(time.perf_counter() - t0, 2)
 
-        t1 = time.perf_counter()
         prosody = result.evidence.prosody if result.evidence is not None else None
-        feedback = generate_feedback(result.issues, prosody=prosody, openpa=result.openpa)
-        feedback_sec = round(time.perf_counter() - t1, 2)
+        card = None
+        ex_meta = None
+        if result.evidence is not None and result.level is not None:
+            card = build_evidence_card(result.evidence, result.issues, result.review_words, result.openpa)
+            ex_meta = examiner.examine(card, temperature=0.0)
 
         record = {
             "audio_file": wav.name,
             "assess_time_sec": assess_sec,
-            "feedback_time_sec": feedback_sec,
+            "examiner_time_sec": ex_meta.latency_sec if ex_meta is not None else 0.0,
+            "examiner_backend": ex_meta.backend_used if ex_meta is not None else None,
+            "postcheck_passed_first_try": ex_meta.passed_first_try if ex_meta is not None else None,
+            "postcheck_retries": ex_meta.retries_used if ex_meta is not None else None,
             "scoring_source": result.scoring_source,
-            "cefr_reference_level": result.level,
-            "reason": result.reason,
             "openpa": asdict(result.openpa) if result.openpa is not None else None,
             "transcript": result.evidence.transcript if result.evidence is not None else None,
             "avg_asr_confidence": result.evidence.avg_asr_confidence if result.evidence is not None else None,
@@ -73,15 +78,22 @@ def main() -> None:
             ),
             "issues": [issue.model_dump() for issue in result.issues],
             "review_words": [word.model_dump() for word in result.review_words],
-            "feedback_vi": feedback,
+            "evidence_card_xml": card.rendered_xml if card is not None else None,
+            "ielts_examiner": ex_meta.output.model_dump() if ex_meta is not None else None,
         }
         json_records.append(record)
 
         lines = [
             "=" * 72,
-            f"FILE: {wav.name} | assess={assess_sec:.2f}s | feedback={feedback_sec:.2f}s",
-            f"SCORING_SOURCE: {result.scoring_source} | CEFR_REF: {result.level}",
+            f"FILE: {wav.name} | acoustic={assess_sec:.2f}s | examiner={record['examiner_time_sec']:.2f}s ({record['examiner_backend']})",
         ]
+        if ex_meta is not None:
+            ex = ex_meta.output
+            lines.append(
+                f"IELTS PRONUNCIATION BAND: {ex.pronunciation_band:.1f} "
+                f"(range {ex.band_range_used[0]:.1f}-{ex.band_range_used[1]:.1f}) | "
+                f"postcheck_1st={ex_meta.passed_first_try} retries={ex_meta.retries_used}"
+            )
         if result.openpa is not None:
             lines.append(
                 f"OPENPA (0-10): total={result.openpa.total:.2f}, "
@@ -89,31 +101,15 @@ def main() -> None:
                 f"fluency={result.openpa.fluency:.2f}, "
                 f"prosodic={result.openpa.prosodic:.2f}"
             )
-        if prosody is not None:
-            lines.append(
-                f"PROSODY (Praat): duration={prosody.duration_sec:.1f}s, "
-                f"F0_mean={prosody.f0_mean_hz:.1f}Hz, F0_std={prosody.f0_std_st:.2f}st "
-                f"(monotone={prosody.is_monotone}), WPM={prosody.speech_rate_wpm:.0f}, "
-                f"pauses={prosody.pause_count} (avg={prosody.avg_pause_sec:.2f}s), "
-                f"nPVI={prosody.npvi_rhythm:.1f}"
-            )
-        if result.evidence is not None:
-            lines.append(f"TRANSCRIPT: {result.evidence.transcript}")
-        lines.append(f"ISSUES ({len(result.issues)}):")
-        for iss in result.issues:
-            lines.append(
-                f"  - {iss.word} [{iss.start_sec:.2f}-{iss.end_sec:.2f}s] "
-                f"/{iss.canonical_ipa}/ -> [{iss.spoken_ipa}] "
-                f"({iss.error_type}, {iss.severity}, {iss.error_detail})"
-            )
-        if result.review_words:
-            review_str = ", ".join(
-                f"{w.word.strip(' .,!?;:')} [{w.start_sec:.2f}-{w.end_sec:.2f}s, {w.error_detail or f'edit={w.phone_edit_ratio}'}]"
-                for w in result.review_words
-            )
-            lines.append(f"REVIEW_WORDS: {review_str}")
-        lines.append("FEEDBACK (VI):")
-        lines.append(feedback)
+        if card is not None:
+            lines.append("--- EVIDENCE CARD ---")
+            lines.append(card.rendered_xml)
+        if ex_meta is not None:
+            lines.append("--- IELTS EXAMINER FEEDBACK (VI) ---")
+            lines.append(ex_meta.output.feedback_vi)
+            lines.append("RUBRIC JUSTIFICATION: " + ex_meta.output.rubric_justification)
+            if ex_meta.output.practice_drills:
+                lines.append("DRILLS: " + " | ".join(ex_meta.output.practice_drills))
         block = "\n".join(lines)
         text_blocks.append(block)
         print(block, flush=True)
