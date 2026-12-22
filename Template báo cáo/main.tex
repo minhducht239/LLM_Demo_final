@@ -1,0 +1,456 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{\setmainfont{Tinos}}}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[left=2.25cm,right=2.05cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={Báo cáo 1 về nền tảng quy hoạch nguyên},pdfsubject={IT7110 -- Wolsey, Chương 1, 2 và 7},pdfauthor={Trần Đức Thắng}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.14}
+\arrayrulecolor{black!18}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tablehead}[1]{\textbf{#1}}
+\newcommand{\reportpage}{\newpage}
+\newcommand{\taskpart}[1]{\par\medskip\noindent\textbf{#1}\par\nobreak\smallskip}
+\AtBeginDocument{\fontsize{11.5}{13.5}\selectfont}
+\usepackage{fancyhdr}
+\setlength{\headheight}{16pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small TỐI ƯU HÓA TỔ HỢP}
+\fancyhead[R]{\small Báo cáo 1 -- Nền tảng quy hoạch nguyên}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\small TỐI ƯU HÓA TỔ HỢP}\fancyhead[R]{\small Báo cáo 1 -- Nền tảng quy hoạch nguyên}\fancyfoot[C]{\thepage}}
+\renewcommand{\contentsname}{MỤC LỤC}
+
+\begin{document}
+
+% Trang bìa
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=1.6pt] ([xshift=2.0cm,yshift=-2.0cm]current page.north west) rectangle ([xshift=-1.8cm,yshift=2.0cm]current page.south east);
+\draw[line width=0.5pt] ([xshift=2.15cm,yshift=-2.15cm]current page.north west) rectangle ([xshift=-1.95cm,yshift=2.15cm]current page.south east);
+\end{tikzpicture}\par
+\centering
+\vspace*{0.6cm}
+{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+{\large\bfseries TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
+\vspace{1.0cm}
+\includegraphics[width=2.6cm]{logoBK.png}\par
+\vspace{1.4cm}
+{\LARGE\bfseries BÁO CÁO 1\par}
+\vspace{0.4cm}
+{\large HỌC PHẦN: TỐI ƯU HÓA TỔ HỢP\par}
+\vspace{1.6cm}
+{\LARGE\bfseries NỀN TẢNG QUY HOẠCH NGUYÊN\par}
+\vspace{0.2cm}
+{\Large\bfseries Mô hình hóa, nới lỏng, cận\\ và phương pháp nhánh và cận\par}
+\vspace{1.8cm}
+{\large
+\begin{tabular}{@{}l@{\hspace{0.6cm}}l@{}}
+Nghiên cứu sinh:  \\
+Mã số: \\
+Giảng viên: \\
+\end{tabular}\par}
+\vfill
+{\large Hà Nội, 10/2026\par}
+\vspace*{0.8cm}
+\end{titlepage}
+
+% Mục lục
+\setcounter{page}{1}
+\tableofcontents
+\clearpage
+
+% Danh mục từ viết tắt ở phần đầu báo cáo
+\begin{center}
+\textbf{DANH MỤC TỪ VIẾT TẮT}
+\end{center}
+\vspace{-0.15cm}
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{1.7cm}|>{\raggedright\arraybackslash}p{6.3cm}|Y|}
+\hline
+\rowcolor{black!8} \textbf{Viết tắt} & \textbf{Thuật ngữ tiếng Anh (nếu có)} & \textbf{Ý nghĩa tiếng Việt} \\ \hline
+LP & Linear Programming & Quy hoạch tuyến tính \\ \hline
+ILP & Integer Linear Programming & Quy hoạch tuyến tính nguyên \\ \hline
+MILP & Mixed-Integer Linear Programming & Quy hoạch tuyến tính nguyên hỗn hợp \\ \hline
+CVRP & Capacitated Vehicle Routing Problem & Bài toán định tuyến xe có ràng buộc tải trọng \\ \hline
+LB & Lower Bound & Cận dưới \\ \hline
+UB & Upper Bound & Cận trên \\ \hline
+Opt & Reference Optimum & Giá trị tối ưu tham chiếu (khi đã xác minh) \\ \hline
+MSHV & (Viết tắt tiếng Việt) & Mã số học viên \\ \hline
+\end{tabularx}
+}\par
+
+\vspace{0.3cm}
+
+Báo cáo trình bày cơ sở mô hình hóa, phép nới lỏng quy hoạch tuyến tính (nới lỏng LP), các loại cận và phương pháp nhánh và cận (branch-and-bound) dựa trên Chương 1, 2 và 7 của Wolsey [1]; tiếp đó, vận dụng các kiến thức này để giải ba bài tập và phân tích cách đánh giá mô hình cho bài toán định tuyến xe có ràng buộc tải trọng (CVRP).
+
+\textbf{Quy ước chung.} Báo cáo xét các bài toán tối thiểu hóa. Ký hiệu $z^{*}$ là giá trị tối ưu của bài toán nguyên hoặc nguyên hỗn hợp; $z_{\mathrm{LP}}$ là giá trị tối ưu của bài toán nới lỏng LP; $\mathrm{LB}$ và $\mathrm{UB}$ lần lượt là cận dưới và cận trên của giá trị tối ưu. Các quan hệ giữa các giá trị tối ưu được xét khi bài toán có nghiệm tối ưu hữu hạn. Với những kết quả trong sách được phát biểu cho bài toán tối đa hóa, chiều của các cận được điều chỉnh tương ứng.
+
+\section{Lý thuyết về mô hình hóa}
+\subsection{Bài toán tối ưu và các thành phần}
+Bài toán tối ưu nhằm tìm một phương án khả thi tốt nhất theo hàm mục tiêu và có dạng $z^{*} = \min \{ f(v) : v \in X \}$. Ở đây, $v$ là vectơ biến quyết định, $X$ là tập nghiệm khả thi và $f$ là hàm mục tiêu. Tham số đầu vào là dữ liệu cho trước; biến quyết định là đại lượng cần xác định; các ràng buộc biểu diễn những điều kiện phải thỏa mãn [1, Mục 1.1–1.3].
+
+Xét ví dụ phân công ba công việc cho hai máy: khối lượng công việc $a=(2,1,1)$, công suất mỗi máy bằng 2 và chi phí phân công $c_{im}$ là các tham số đầu vào; $x_{im}=1$ khi công việc $i$ được giao cho máy $m$ là biến quyết định. Mục tiêu là tối thiểu hóa $\sum_{i,m}c_{im}x_{im}$, với mỗi công việc được giao cho đúng một máy và tổng khối lượng công việc trên mỗi máy không vượt quá 2. Cách phân biệt này giúp kiểm tra tính đầy đủ của mô hình.
+
+\subsection{Nghiệm khả thi và nghiệm tối ưu}
+Một phương án ứng viên là một cách gán giá trị cho các biến quyết định. Nghiệm khả thi phải thuộc miền giá trị của từng biến và thỏa mãn tất cả các ràng buộc; phương án không khả thi vi phạm ít nhất một trong các điều kiện này. Nghiệm tối ưu là nghiệm khả thi có giá trị hàm mục tiêu không lớn hơn giá trị tương ứng tại bất kỳ nghiệm khả thi nào khác. Cần phân biệt nghiệm tối ưu (vectơ biến quyết định) với giá trị tối ưu (một số); nhiều nghiệm khác nhau có thể đạt cùng một giá trị tối ưu.
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.53897\hsize\linewidth=\hsize}Y|>{\hsize=1.05989\hsize\linewidth=\hsize}Y|>{\hsize=1.40114\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Tiêu chí} & \textbf{Nghiệm khả thi} & \textbf{Nghiệm tối ưu} \\ \hline
+Điều kiện & $v \in X$. & $v^{*} \in X$ và $f(v^{*}) \le f(v)$ với mọi $v \in X$. \\ \hline
+Thông tin thu được & Một phương án hợp lệ và giá trị hàm mục tiêu của nó, dùng làm cận trên trong bài toán tối thiểu hóa. & Một phương án khả thi cùng với chứng minh rằng không tồn tại phương án có giá trị mục tiêu nhỏ hơn. \\ \hline
+Ví dụ phân công & Việc 1 → B; việc 2, 3 → A; chi phí 9. & Việc 1 → A; việc 2, 3 → B; chi phí 3; chứng minh ở Bài 1. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Chẳng hạn, nếu giao cả ba công việc cho máy B thì tổng chi phí bằng 7 nhưng tổng khối lượng công việc bằng 4, vượt công suất 2. Vì thế, phương án này không khả thi và không thể dùng giá trị mục tiêu của nó làm cận trên được bảo đảm từ một nghiệm khả thi. Tôi phải kiểm tra tính khả thi trước khi so sánh chi phí.
+
+\subsection{Phân biệt LP, ILP và MILP theo miền biến}
+Cần phân biệt quy hoạch tuyến tính (LP), quy hoạch tuyến tính nguyên (ILP) và quy hoạch tuyến tính nguyên hỗn hợp (MILP). Cả ba đều có hàm mục tiêu và hệ ràng buộc tuyến tính. Trong cách phân loại của báo cáo, LP sử dụng biến liên tục; ILP yêu cầu tất cả các biến quyết định là biến nguyên; còn MILP có cả biến nguyên và biến liên tục. Biến nhị phân nhận một trong hai giá trị 0 hoặc 1, thường biểu diễn một quyết định có/không. Biến nguyên tổng quát biểu diễn những đại lượng phải nhận giá trị nguyên; biến liên tục biểu diễn những đại lượng có thể nhận giá trị thực trong miền cho phép [1, Mục 1.2, 1.3 và 1.5].
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.74237\hsize\linewidth=\hsize}Y|>{\hsize=1.00602\hsize\linewidth=\hsize}Y|>{\hsize=1.03010\hsize\linewidth=\hsize}Y|>{\hsize=1.22151\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Tiêu chí} & \textbf{LP} & \textbf{ILP} & \textbf{MILP} \\ \hline
+Mục tiêu và ràng buộc & Tuyến tính & Tuyến tính & Tuyến tính \\ \hline
+Miền biến & Tất cả các biến liên tục & Tất cả các biến nguyên; có thể gồm biến nhị phân & Có cả biến nguyên và biến liên tục \\ \hline
+Ví dụ quyết định & Số tấn nguyên liệu phối trộn & Số xe hoặc việc giao cho máy & Mở cơ sở và lượng sản xuất \\ \hline
+Điểm cần kiểm tra & Đơn vị, dấu và cận biến & Thêm tính nguyên hoặc nhị phân & Khai báo đúng miền của từng nhóm biến \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Ba ví dụ sau minh họa sự khác nhau giữa các miền biến. Trong LP, $u$ và $v$ là lượng hai nguyên liệu cần cung cấp ít nhất 3 đơn vị quy đổi:
+
+\[
+\min\ 2u + v;\quad u + 2v \ge 3;\quad u, v \in \mathbb{R}_{+}.
+\]
+Trong mô hình ILP sau, hai biến biểu diễn số lượng thiết bị cần mua nên chỉ nhận giá trị nguyên không âm:
+
+\[
+\min\ 3x + 2y;\quad 2x + 2y \ge 3;\quad x, y \in \mathbb{Z}_{+}.
+\]
+Với MILP, $b$ quyết định mở xưởng và $q$ là sản lượng liên tục. Phí mở bằng 4, đơn giá bằng 2, nhu cầu bằng 3:
+
+\[
+\min\ 4b + 2q;\quad q \ge 3;\quad 0 \le q \le 5b;\quad b \in \{0,1\},\ q \in \mathbb{R}.
+\]
+Ràng buộc $q \le 5b$ buộc xưởng đóng có sản lượng 0, xưởng mở sản xuất tối đa 5. Nếu cho $b$ liên tục, mô hình có thể chỉ trả một phần phí mở, sai ý nghĩa quyết định. Về mặt phân loại toán học, ILP có thể xem là trường hợp riêng của MILP khi không có biến liên tục. Tuy nhiên, trong bảng so sánh, MILP được dùng theo nghĩa mô hình có đồng thời biến nguyên và biến liên tục.
+
+\subsection{Phân biệt bài toán, mô hình toán học và bộ giải}
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.37118\hsize\linewidth=\hsize}Y|>{\hsize=1.62882\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Đối tượng} & \textbf{Nội dung và tiêu chí kiểm tra} \\ \hline
+Bài toán & Quyết định thực tế cần đưa ra, mục tiêu tối ưu hóa và các điều kiện phải đáp ứng. Ví dụ: giao mỗi công việc cho đúng một máy. \\ \hline
+Mô hình toán học & Các biến quyết định, hàm mục tiêu và hệ ràng buộc mô tả bài toán. Cần xác minh sự tương ứng giữa nghiệm khả thi của mô hình và phương án hợp lệ của bài toán gốc. \\ \hline
+Bộ giải & Thuật toán hoặc phần mềm giải mô hình đã thiết lập. Kết luận về trạng thái tối ưu chỉ có giá trị đối với mô hình được giải và các dung sai đã thiết lập. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Một bài toán có nhiều mô hình do cách chọn biến và biểu diễn ràng buộc khác nhau [1, Mục 1.6]. Với CVRP, các biến cung xác định tuyến; biến tải hoặc luồng bổ sung phải biểu diễn được mọi tuyến hợp lệ và loại trừ những tuyến không hợp lệ. Từ nghiệm của mô hình, tôi khôi phục các tuyến bằng cách lần theo các cung xuất phát từ kho, sau đó đối chiếu tải trọng và chi phí với dữ liệu ban đầu. Hai mô hình phải biểu diễn cùng bài toán trước khi so sánh tốc độ.
+
+\subsection{Bất đẳng thức hợp lệ và ràng buộc tăng cường}
+Cho tập nghiệm nguyên khả thi $X$, bất đẳng thức $\alpha ^{T}v \le \beta$ là hợp lệ nếu mọi $v \in X$ đều thỏa mãn. Thêm nó vào miền nới lỏng $P$ cho miền $P'$ thỏa $X \subseteq  P' \subseteq  P$. Như vậy, bất đẳng thức bổ sung có thể loại một số nghiệm phân số nhưng không loại nghiệm nguyên hợp lệ. Mục tiêu của việc tăng cường mô hình là làm miền nới lỏng tiến gần hơn tới bao lồi của tập nghiệm nguyên [1, Mục 1.6–1.7].
+
+Ví dụ, $x,y \in \{0,1\}$ và $2x+2y \ge 3$ suy ra $x+y \ge 2$ vì tổng hai biến nguyên. Do đó, $x+y \ge 2$ hợp lệ: nó loại điểm LP $(0{,}5;1)$ nhưng giữ nghiệm nguyên $(1;1)$. Với mục tiêu $\min (3x+2y)$, cận LP tăng từ 3,5 lên 5 mà tập nghiệm nguyên không đổi.
+
+Cần phân biệt các ràng buộc bắt buộc của bài toán với các ràng buộc tăng cường mô hình. Trong CVRP, phục vụ mỗi khách đúng một lần và không vượt tải là yêu cầu bắt buộc; thiếu chúng có thể làm mô hình sai. Các ràng buộc tăng cường được bổ sung vào mô hình đã đúng nhằm thu hẹp miền nới lỏng, thường bằng cách loại bỏ các nghiệm phân số. Về mặt toán học, cả hai nhóm điều kiện đều phải được thỏa mãn bởi mọi nghiệm nguyên hợp lệ; sự khác nhau nằm ở vai trò mô hình hóa.
+
+\section{Lý thuyết về nới lỏng và cận}
+\subsection{Phép nới lỏng và cách tạo nới lỏng LP}
+Một nới lỏng của $\min \{f(v):v\in X\}$ có dạng $\min \{g(v):v\in T\}$, trong đó $X \subseteq  T$ và $g(v) \le f(v)$ trên $X$. Phép nới lỏng mở rộng tập nghiệm khả thi, giảm giá trị hàm mục tiêu trên tập nghiệm gốc, hoặc đồng thời thực hiện cả hai. Nới lỏng quy hoạch tuyến tính (LP relaxation) của một mô hình quy hoạch tuyến tính nguyên giữ nguyên hàm mục tiêu và các ràng buộc tuyến tính, nhưng thay yêu cầu nguyên bằng yêu cầu liên tục [1, Mục 2.1–2.2].
+
+Với nhóm biến nguyên $u$ và liên tục $w$, tôi thay $u \in \mathbb{Z}^{p}$ bằng $u \in \mathbb{R}^{p}$, giữ mục tiêu, ràng buộc tuyến tính và mọi cận biến. Riêng biến nhị phân được thay bằng $0 \le u_{j} \le 1$, không phải biến thực tự do. Miền của biến vốn liên tục không đổi; do đó tập khả thi chỉ mở rộng hoặc giữ nguyên.
+
+\[
+X = \{(u,w) : Au + Gw \le b, \ell  \le (u,w) \le r, u \in \mathbb{Z}^{p}\} \subseteq  P.
+\]
+Miền $P$ giữ các điều kiện tuyến tính nhưng cho phép $u \in \mathbb{R}^{p}$. Dù nghiệm phân số có thể không phù hợp thực tế, giá trị tối ưu LP vẫn hữu ích để đánh giá mô hình và chứng minh tối ưu.
+
+\subsection{Chứng minh chiều cận và độ chặt}
+\textbf{Chứng minh.} Giả sử bài toán gốc và bài toán nới lỏng đều có giá trị tối ưu hữu hạn, đồng thời tập nghiệm khả thi của bài toán gốc không rỗng. Lấy một nghiệm tối ưu của bài toán MILP, ký hiệu $v^{*} \in X$. Vì $X \subseteq  P$ nên $v^{*}$ khả thi cho LP. Tối thiểu hóa trên $P$ cho $z_{\mathrm{LP}} = \min _{v\in P} f(v) \le f(v^{*}) = z^{*}$. Mặt khác, mọi nghiệm nguyên khả thi $\widehat{v} \in X$ đều thỏa $z^{*} \le f(\widehat{v})$. Suy ra:
+
+\[
+z_{\mathrm{LP}} \le z^{*} \le f(\widehat{v}).
+\]
+Đối với cùng một hàm mục tiêu và bài toán gốc, nếu $P_{A} \subseteq  P_{B}$ thì $z_{\mathrm{LP}}^{A} \ge z_{\mathrm{LP}}^{B}$: miền nới lỏng của mô hình A chặt hơn miền nới lỏng của mô hình B. Khi dùng biến bổ sung, tôi so sánh miền sau phép chiếu về cùng không gian quyết định. Tuy nhiên, cận A cao hơn trên một bộ dữ liệu chỉ chứng minh cận tốt hơn ở trường hợp đó, chưa chứng minh được quan hệ bao hàm giữa hai miền nới lỏng hoặc sự vượt trội trên mọi bộ dữ liệu [1, Mục 1.7 và 2.2].
+
+\subsection{Cận dưới, cận trên và các đại lượng cần phân biệt}
+Cận dưới thỏa $\mathrm{LB} \le z^{*}$, cận trên thỏa $\mathrm{UB} \ge z^{*}$. Trong tối thiểu hóa, giá trị tối ưu LP cho cận dưới, còn nghiệm nguyên khả thi cho cận trên. Ở Bài 2, $\mathrm{LB}=3{,}5$ và một nghiệm chi phí 5 cho $3{,}5 \le z^{*} \le 5$. Vì hai cận chưa trùng nhau, chỉ từ cặp cận này chưa thể kết luận nghiệm có chi phí 5 là tối ưu.
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.53897\hsize\linewidth=\hsize}Y|>{\hsize=1.27535\hsize\linewidth=\hsize}Y|>{\hsize=1.18568\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Đại lượng} & \textbf{Ý nghĩa và nguồn} & \textbf{Điều cần tránh} \\ \hline
+$z_{\mathrm{LP}}$ & Giá trị tối ưu của bài toán nới lỏng LP được giải riêng từ mô hình gốc. & Chỉ sử dụng giá trị này khi bài toán LP đã được giải và xác nhận tối ưu. \\ \hline
+$\mathrm{LB}$ (best bound) & Cận dưới toàn cục do bộ giải MILP duy trì trong quá trình tìm kiếm. & Không được đồng nhất với giá trị tối ưu tham chiếu hoặc mặc định bằng giá trị tối ưu của bài toán nới lỏng LP ban đầu. \\ \hline
+$\mathrm{UB}$ và nghiệm đương nhiệm & Nghiệm đương nhiệm (còn gọi là kỷ lục, incumbent) là nghiệm khả thi tốt nhất đã tìm được cho mô hình nguyên hoặc nguyên hỗn hợp; $\mathrm{UB}$ là giá trị hàm mục tiêu của nghiệm đó. & Khi chưa tìm được nghiệm khả thi, chưa có giá trị cận trên hữu hạn từ nghiệm đương nhiệm. \\ \hline
+$z^{*}$ & Giá trị tối ưu thực sự của bài toán đang xét. & Có thể chưa biết khi thuật toán dừng; không phải mọi nghiệm đương nhiệm đều tối ưu. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Chẳng hạn, một lần chạy có $z_{\mathrm{LP}}=90$, $\mathrm{LB}=105$, $\mathrm{UB}=120$ và giá trị tối ưu thực sự bằng 110. Khi đó, cận dưới từ bài toán nới lỏng LP yếu hơn cận dưới toàn cục khi kết thúc giải MILP, còn giá trị nghiệm đương nhiệm lớn hơn giá trị tối ưu 10 đơn vị. Giá trị 110 chỉ dùng để minh họa; không thể xác định chính xác giá trị tối ưu chỉ dựa vào hai cận 105 và 120.
+
+\subsection{Ba chỉ số đánh giá độ lệch và quy ước tính}
+Các tỷ lệ phần trăm dưới đây chỉ được tính khi mẫu số tương ứng dương, tức $z^{*}>0$, $\mathrm{UB}>0$ hoặc $\mathrm{Opt}>0$, đồng thời các cận cần sử dụng phải hữu hạn. Chỉ đồng nhất $\mathrm{Opt}$ với $z^{*}$ khi giá trị tham chiếu đã được chứng minh là tối ưu cho \textbf{cùng bài toán}, bao gồm các yêu cầu về số tuyến. Các công thức dưới đây là quy ước của báo cáo, có thể khác quy ước bộ giải.
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.62871\hsize\linewidth=\hsize}Y|>{\hsize=1.34742\hsize\linewidth=\hsize}Y|>{\hsize=1.02387\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Chỉ số} & \textbf{Công thức và dữ liệu cần} & \textbf{Câu hỏi được trả lời} \\ \hline
+Khoảng cách nguyên (integrality gap) & $100(z^{*}-z_{\mathrm{LP}})/z^{*}$. Cần giá trị tối ưu LP và giá trị tối ưu nguyên đã biết; mẫu số $z^{*}$. & Giá trị tối ưu của bài toán nới lỏng còn cách giá trị tối ưu nguyên bao nhiêu theo quy ước tỷ lệ đã chọn? \\ \hline
+Khoảng cách tối ưu tương đối tại thời điểm dừng (optimality gap) & $100(\mathrm{UB}-\mathrm{LB})/\mathrm{UB}$. Cần nghiệm khả thi và cận MILP; mẫu số $\mathrm{UB}$. & Khoảng cách tương đối giữa cận trên và cận dưới tại thời điểm dừng là bao nhiêu? \\ \hline
+Độ lệch so với giá trị tham chiếu & $100(\mathrm{UB}-\mathrm{Opt})/\mathrm{Opt}$. Cần nghiệm khả thi và giá trị tham chiếu; mẫu số $\mathrm{Opt}$. & Giá trị nghiệm tốt nhất tìm được chênh lệch bao nhiêu so với giá trị tham chiếu? \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Với $z_{\mathrm{LP}}=90$, $z^{*}=\mathrm{Opt}=110$, $\mathrm{LB}=105$, $\mathrm{UB}=120$, ba tỷ lệ lần lượt là 18,18\%; 12,5\%; 9,09\%, còn chênh lệch tuyệt đối là 20, 15 và 10. Vì vậy, không được dùng ba chỉ số thay nhau. Nếu tham chiếu chỉ là giá trị nghiệm tốt nhất đã biết nhưng chưa được chứng minh tối ưu, độ lệch so với tham chiếu không phản ánh chính xác sai số so với giá trị tối ưu.
+
+Nếu mẫu số bằng 0 hoặc không thỏa điều kiện dấu đã nêu, tôi sử dụng chênh lệch tuyệt đối và ghi rõ quy ước thay thế; nếu thiếu nghiệm khả thi hoặc cận hữu hạn cần thiết, chỉ số tương ứng không được xác định. Khi bộ giải sử dụng công thức khác, tôi ghi riêng chỉ số do bộ giải báo cáo và chỉ số tính theo quy ước của báo cáo. Cận LP chặt hơn có thể giảm số nút nhưng chưa bảo đảm thời gian giải ngắn hơn, vì còn phụ thuộc kích thước LP, chi phí mỗi nút, phân nhánh và tìm nghiệm đương nhiệm [1, Mục 7.4–7.5].
+
+\section{Lý thuyết về nhánh và cận}
+\subsection{Từ nút gốc đến các bài toán con trong cây tìm kiếm}
+Phương pháp nhánh và cận tổ chức quá trình tìm kiếm trên một cây các bài toán con. Nút gốc chứa bài toán ban đầu; mỗi nút con thêm các quyết định trên đường đi từ gốc. Giá trị tối ưu của bài toán nới lỏng LP tại mỗi nút cung cấp một cận dưới cho bài toán con tương ứng. Nếu một biến nguyên $v_{j}$ còn nhận giá trị phân số $\bar{v}_{j}$, tôi tạo hai nhánh [1, Mục 7.1–7.4]:
+
+\[
+v_{j} \le \lfloor \bar{v}_{j}\rfloor     \quad\text{hoặc}\quad    v_{j} \ge \lceil \bar{v}_{j}\rceil .
+\]
+Hai nhánh bao phủ toàn bộ các giá trị nguyên có thể có nên không bỏ sót nghiệm nguyên. Với biến nhị phân nhận 0,5, chúng là $v_{j}=0$ và $v_{j}=1$. Tôi giải LP riêng ở từng nút con, không thay bước này bằng làm tròn nghiệm tùy ý.
+
+% Hình cây được vẽ trực tiếp bằng TikZ; không cần ảnh ngoài.
+\begin{center}
+\begin{tikzpicture}[
+>=Latex, every node/.style={align=center,font=\small},
+edge label/.style={fill=white,inner sep=2pt,font=\small}]
+\node (root) at (0,0) {Nút gốc $N_0$\\Nới lỏng LP trên toàn mô hình};
+\node (left) at (-3.7,-2.8) {Nút con $N_1$\\Giải LP $\to$ cận $b_1$};
+\node (right) at (3.7,-2.8) {Nút con $N_2$\\Giải LP $\to$ cận $b_2$};
+\draw[->] (root) -- node[edge label,above,sloped] {$v_j\le\lfloor\bar v_j\rfloor$} (left);
+\draw[->] (root) -- node[edge label,above,sloped] {$v_j\ge\lceil\bar v_j\rceil$} (right);
+\node (leftend) at (-3.7,-4.4) {Loại nút khi đủ điều kiện\\hoặc phân nhánh tiếp};
+\node (rightend) at (3.7,-4.4) {Loại nút khi đủ điều kiện\\hoặc phân nhánh tiếp};
+\draw[->] (left) -- (leftend);
+\draw[->] (right) -- (rightend);
+\end{tikzpicture}
+\end{center}
+\begin{center}\small\itshape Hình 1  Cấu trúc nhánh và cận cho bài toán tối thiểu hóa\end{center}
+\subsection{Nghiệm đương nhiệm, cận tại nút và cận dưới toàn cục}
+\textbf{Nghiệm đương nhiệm (incumbent)} là nghiệm khả thi đối với mô hình nguyên hoặc nguyên hỗn hợp tốt nhất đã tìm được, có giá trị $\mathrm{UB}$. Khi có nghiệm tốt hơn, tôi giảm $\mathrm{UB}$ tương ứng. Trước khi tìm được nghiệm khả thi, bộ giải có thể quy ước $\mathrm{UB}=+\infty$, nhưng bảng kết quả phải ghi chưa có nghiệm. Nghiệm đương nhiệm có thể xuất phát từ nghiệm tối ưu LP thỏa các điều kiện nguyên hoặc từ một phương pháp tìm nghiệm khả thi.
+
+Cận $b_{N}$ tại nút $N$ chỉ bảo đảm nghiệm trong nút không rẻ hơn $b_{N}$, chưa phải cận toàn bài toán. Nếu $\mathcal{N}$ là tập các nút mở còn lại, cận toàn cục được tính như dưới đây. Cận mỗi nút phải được chứng minh hoặc kế thừa hợp lệ từ cha:
+
+\[
+\mathrm{LB}=\min\left\{\mathrm{UB},\min_{N\in\mathcal{N}}b_N\right\},\qquad \min\varnothing=+\infty.
+\]
+Ví dụ, hai nút mở có cận 4 và 8, nghiệm đương nhiệm bằng 10 thì cận toàn cục là 4. Khi hết nút mở và đã có nghiệm đương nhiệm, $\mathrm{LB}=\mathrm{UB}$ chứng minh tối ưu. Với MILP, tiêu chuẩn “nghiệm tối ưu LP thỏa tính nguyên” chỉ yêu cầu các biến khai báo nguyên phải nguyên; biến liên tục vẫn được phép phân số [1, Mục 7.2 và 7.4].
+
+\subsection{Ba tiêu chuẩn loại nút và trạng thái kết thúc}
+Có ba trường hợp chính để loại một nút khỏi cây tìm kiếm. \textbf{Bài toán con vô nghiệm:} nếu nới lỏng LP tại nút vô nghiệm thì bài toán nguyên tương ứng cũng vô nghiệm; ví dụ nhánh $x=0$ dẫn đến $y\ge 1{,}5$, trái với $y\le 1$. \textbf{Nghiệm tối ưu LP thỏa điều kiện nguyên:} nếu nghiệm tối ưu của LP tại nút thỏa các điều kiện nguyên thì cũng tối ưu cho bài toán con; khi đó, cập nhật nghiệm đương nhiệm nếu tìm được nghiệm tốt hơn rồi loại nút, chẳng hạn nghiệm $(1;1)$ có giá trị mục tiêu bằng 5. \textbf{Cận không thể cải thiện nghiệm đương nhiệm:} nếu $b_{N}\ge \mathrm{UB}$ thì nút không thể chứa nghiệm tốt hơn nghiệm đương nhiệm; ví dụ $b_{N}=8$ và $\mathrm{UB}=7$ [1, Mục 7.2–7.4].
+
+Dấu bằng trong tiêu chuẩn cận phù hợp khi tìm một nghiệm tối ưu; muốn liệt kê tất cả phải xử lý riêng nút có thể đạt cùng giá trị. Hết nút mở mà chưa có nghiệm chứng minh bài toán vô nghiệm; việc chạm giới hạn thời gian không đủ để kết luận bài toán vô nghiệm.
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.62871\hsize\linewidth=\hsize}Y|>{\hsize=1.14968\hsize\linewidth=\hsize}Y|>{\hsize=1.22161\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Trạng thái} & \textbf{Kết luận được phép} & \textbf{Thông tin cần lưu} \\ \hline
+Tối ưu & Có nghiệm đương nhiệm và chứng minh đạt tối ưu trong dung sai đã ghi. & Nghiệm, chi phí, cận dưới tốt nhất, khoảng cách, thời gian, dung sai và trạng thái. \\ \hline
+Hết thời gian, có nghiệm khả thi & Có nghiệm khả thi; nếu khoảng cách còn mở thì chưa chứng minh tối ưu. & Nghiệm đương nhiệm, $\mathrm{UB}$, $\mathrm{LB}$ hữu hạn nếu có, khoảng cách, thời gian và lý do dừng. \\ \hline
+Hết thời gian, chưa tìm được nghiệm & Chưa tìm được nghiệm; không có nghĩa bài toán vô nghiệm. & Trạng thái, cận dưới tốt nhất nếu có, thời gian; nghiệm, $\mathrm{UB}$ và khoảng cách để trống. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Đạt giá trị tối ưu tham chiếu đã xác thực cho biết nghiệm đó đã tối ưu, nhưng nếu cận còn thấp hơn thì lần chạy chưa hoàn tất chứng minh. Vì vậy, tôi ghi riêng hai kết luận này. Trạng thái \texttt{optimal} (tối ưu) do bộ giải báo cáo còn phụ thuộc dung sai khả thi, tính nguyên và khoảng cách đã dùng [1, Mục 7.5].
+
+\subsection{Vì sao chi phí tuyến chưa đủ để so sánh hai mô hình CVRP}
+Khi so sánh hai mô hình CVRP, tôi không chỉ dựa vào chi phí tuyến, vì chi phí chưa phản ánh khả năng chứng minh tối ưu. Chẳng hạn, hai mô hình cùng tìm được nghiệm 120 nhưng có cận dưới 119 và 100. Với mẫu số là cận trên, khoảng cách tương ứng là 0,83\% và 16,67\%, nên mức độ chứng minh tối ưu khác nhau. Trước hết, tôi kiểm tra tuyến trên dữ liệu gốc: mỗi khách đúng một lần, tải không vượt sức chứa, kho ở đầu và cuối, đủ số tuyến không rỗng và chi phí tính lại đúng. Hai mô hình phải giải cùng bài toán, đặc biệt cùng điều kiện số xe. Tiếp theo, tôi ghi riêng giá trị tối ưu LP, nghiệm đương nhiệm, cận dưới, trạng thái, thời gian và công thức khoảng cách. Khi hết thời gian, nghiệm tốt phản ánh khả năng tìm phương án, còn cận tốt phản ánh mức độ tiến triển của việc chứng minh tối ưu. Đạt giá trị mục tiêu tham chiếu không có nghĩa lần chạy đã thu hẹp khoảng cách giữa hai cận về 0. Cuối cùng, tôi đối chiếu số biến, số ràng buộc, thời gian tạo mô hình và cấu hình chạy. Những thông tin này giúp so sánh chất lượng nghiệm, chất lượng cận và nguồn lực tính toán.
+
+\section{Bài tập }
+\subsection{Bài 1: Mô hình hóa bài toán phân công công việc}
+Bài toán gồm ba công việc có khối lượng $a_{1}=2$, $a_{2}=a_{3}=1$ và hai máy A, B, mỗi máy có công suất 2. Chi phí giao công việc 1 cho máy A và B lần lượt là 1 và 5; chi phí giao mỗi công việc 2 hoặc 3 cho máy A và B lần lượt là 2 và 1. Mỗi công việc phải được giao trọn vẹn cho đúng một máy.
+
+\taskpart{a. Biến quyết định và mô hình nguyên}
+Với $i \in \{1,2,3\}$, tôi đặt $x_{iA}=1$ nếu máy A làm việc $i$, bằng 0 nếu không; $x_{iB}$ tương tự cho B. Mô hình có sáu biến nhị phân:
+
+\[
+\min\ z = x_{1A}+5x_{1B}+2x_{2A}+x_{2B}+2x_{3A}+x_{3B}.
+\]
+Ba ràng buộc phân công bảo đảm mỗi việc được giao đúng một lần:
+
+\[
+x_{1A}+x_{1B}=1;\quad x_{2A}+x_{2B}=1;\quad x_{3A}+x_{3B}=1.
+\]
+Hai ràng buộc công suất sử dụng khối lượng công việc làm hệ số, vì mức sử dụng công suất của máy phụ thuộc vào khối lượng công việc chứ không phụ thuộc vào chi phí phân công:
+
+\[
+2x_{1A}+x_{2A}+x_{3A} \le 2;\quad 2x_{1B}+x_{2B}+x_{3B} \le 2.
+\]
+\[
+x_{iA}, x_{iB} \in \{0,1\},\quad i=1,2,3.
+\]
+\taskpart{b. Nghiệm khả thi và chứng minh tối ưu}
+Tổng khối lượng công việc bằng tổng công suất 4 nên mỗi máy phải có tải đúng 2. Công việc 1 sử dụng toàn bộ công suất của một máy, buộc việc 2 và 3 cùng ở máy còn lại. Vì vậy, tôi chỉ cần xét hai phương án:
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.65860\hsize\linewidth=\hsize}Y|>{\hsize=1.13764\hsize\linewidth=\hsize}Y|>{\hsize=1.13764\hsize\linewidth=\hsize}Y|>{\hsize=0.77849\hsize\linewidth=\hsize}Y|>{\hsize=1.28763\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Phương án} & \textbf{Máy A} & \textbf{Máy B} & \textbf{Tải A và B} & \textbf{Chi phí} \\ \hline
+$P_1$ & Việc 1 & Việc 2 và 3 & 2 và 2 & $1+1+1=3$ \\ \hline
+$P_2$ & Việc 2 và 3 & Việc 1 & 2 và 2 & $2+2+5=9$ \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Tôi chọn $P_1$ với $x_{1A}=x_{2B}=x_{3B}=1$, ba biến còn lại bằng 0 và $z^{*}=3$. Vì đã xét hết hai cách giao việc 1, phương án này được chứng minh tối ưu.
+
+\taskpart{c. Nới lỏng LP và ý nghĩa nghiệm phân số}
+Tôi giữ mục tiêu và mọi ràng buộc, chỉ thay miền cả sáu biến bằng $0\le x_{im}\le 1$. Khi $x_{1A}=0{,}5$ thì $x_{1B}=0{,}5$, nghĩa là chia đôi việc 1. Điểm này có thể thỏa LP nhưng trái yêu cầu giao trọn việc.
+
+Ví dụ, đặt mọi $x_{iA}=x_{iB}=0{,}5$ cho tải hai máy bằng $2\times 0{,}5+0{,}5+0{,}5=2$ và chi phí 6: khả thi LP nhưng không khả thi nguyên. Mỗi việc có chi phí ít nhất 1 nên $z\ge 3$; $P_1$ đạt 3, suy ra $z_{\mathrm{LP}}=z^{*}=3$. Như vậy, sự tồn tại của nghiệm phân số không nhất thiết dẫn đến khoảng cách nguyên dương.
+
+\taskpart{d. Hai ví dụ về miền giá trị của biến}
+Tôi dùng $k\in \mathbb{Z}_{+}$ để đếm số xe cần thuê, vì không thể thuê 1,5 xe. Ngược lại, lượng nhiên liệu theo lít có thể dùng biến liên tục $q\in \mathbb{R}_{+}$. Miền biến phải phù hợp ý nghĩa quyết định.
+
+\subsection{Bài 2: Nới lỏng LP và các loại cận}
+Tôi xét bài toán nhị phân trong đề:
+
+\[
+\min\ z=3x+2y;\quad 2x+2y\ge 3;\quad x,y\in \{0,1\}.
+\]
+\taskpart{a. Liệt kê tất cả các cặp nhị phân}
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.71863\hsize\linewidth=\hsize}Y|>{\hsize=0.74229\hsize\linewidth=\hsize}Y|>{\hsize=1.67681\hsize\linewidth=\hsize}Y|>{\hsize=0.86227\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} $(x;y)$ & $2x+2y$ & \textbf{Khả thi hay không} & $3x+2y$ \\ \hline
+$(0;0)$ & 0 & Không vì $0<3$ & 0 \\ \hline
+$(0;1)$ & 2 & Không vì $2<3$ & 2 \\ \hline
+$(1;0)$ & 2 & Không vì $2<3$ & 3 \\ \hline
+$(1;1)$ & 4 & Có vì $4\ge 3$ & 5 \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Chỉ $(1;1)$ khả thi, nên nghiệm tối ưu là $(x^{*},y^{*})=(1;1)$ với $z^{*}=5$. Các giá trị 0, 2, 3 thuộc nghiệm vi phạm ràng buộc, không cung cấp cận trên từ nghiệm khả thi.
+
+\taskpart{b. Thiết lập và giải bài toán nới lỏng LP}
+\[
+\min\ z=3x+2y;\quad x+y\ge \frac{3}{2};\quad 0\le x\le 1;\quad 0\le y\le 1.
+\]
+Chia ràng buộc cho 2 được $x+y\ge \frac{3}{2}$. Vì $y\le 1$ nên $x\ge \frac{1}{2}$. Tôi viết lại mục tiêu để tìm cận dưới:
+
+\[
+3x+2y = 2(x+y)+x \ge 2\times (\frac{3}{2})+\frac{1}{2} = \frac{7}{2}.
+\]
+Điểm $(x;y)=(\frac{1}{2};1)$ khả thi và đạt $\frac{7}{2}$, nên nghiệm tối ưu LP là $(\frac{1}{2};1)$ với $z_{\mathrm{LP}}=\frac{7}{2}=3{,}5$. Kết luận dựa trên một cận dưới đúng với mọi nghiệm khả thi LP và một nghiệm đạt đúng cận đó.
+
+Về hình học, miền LP có ba đỉnh $(\frac{1}{2};1)$, $(1;\frac{1}{2})$, $(1;1)$ với mục tiêu lần lượt 3,5; 4; 5, xác nhận kết quả trên. Vì hệ số chi phí của $y$ nhỏ hơn của $x$, bài toán LP chọn $y$ đạt cận trên 1 rồi lấy $x=\frac{1}{2}$ để thỏa mãn ràng buộc.
+
+\taskpart{c. Cận dưới, cận trên và giá trị tối ưu}
+Theo quan hệ bao hàm được chứng minh ở phần lý thuyết về nới lỏng LP, $\mathrm{LB}=z_{\mathrm{LP}}=3{,}5$ là cận dưới. Nghiệm nguyên $(1;1)$ cho $\mathrm{UB}=3\times 1+2\times 1=5$. Kết hợp với phép liệt kê, tôi có:
+
+\[
+3{,}5 = z_{\mathrm{LP}} \le z^{*} = 5 \le \mathrm{UB} = 5.
+\]
+Cận trên bằng giá trị tối ưu đã được chứng minh bằng phép liệt kê đầy đủ. Nếu chỉ biết chi phí 5 và cận LP 3,5, tôi chưa thể kết luận tối ưu. Làm tròn tùy ý $(0{,}5;1)$ cũng không phải quy tắc chứng minh tối ưu chung.
+
+\taskpart{d. Độ lệch giữa giá trị tối ưu LP và giá trị tối ưu nguyên}
+\[
+\Delta _{\mathrm{LP}}=z^{*}-z_{\mathrm{LP}}=5-3{,}5=1{,}5.
+\]
+\[
+\operatorname{gap}_{\mathrm{LP}}=100\times (z^{*}-z_{\mathrm{LP}})/z^{*}=100\times \frac{1{,}5}{5}=30\%.
+\]
+Theo quy ước của đề bài, tôi sử dụng giá trị tối ưu của bài toán nguyên là 5 làm mẫu số; nếu sử dụng 3,5, kết quả sẽ là 42,86\%, tương ứng với một quy ước khác. Khi đã chứng minh tối ưu, khoảng cách tối ưu tương đối khi dừng có thể bằng 0 dù khoảng cách nguyên vẫn là 30\%, vì hai chỉ số đo hai việc khác nhau.
+
+\subsection{Bài 3: Cây nhánh và cận}
+\taskpart{a. Giải bài toán hai biến bằng phương pháp nhánh và cận}
+Tôi áp dụng phương pháp nhánh và cận dựa trên nới lỏng LP, không thêm lát cắt hay dùng trước nghiệm Bài 2. Ban đầu đặt $\mathrm{UB}=+\infty$. Tại gốc $N_{0}$, LP cho $(0{,}5;1)$, cận $b_{0}=3{,}5$. Do $x$ phân số, tôi chia thành $x=0$ và $x=1$.
+
+\begin{center}
+\resizebox{0.96\linewidth}{!}{%
+\begin{tikzpicture}[
+>=Latex,every node/.style={align=center,font=\small},
+edge label/.style={fill=white,inner sep=3pt}]
+\node (n0) at (0,0) {$N_0:\ (x,y)=(0{,}5;1)$\\$b_0=3{,}5$; $x$ phân số};
+\node (n1) at (-4.2,-2.1) {$N_1:\ y\ge1{,}5,\ y\le1$\\LP vô nghiệm, $b_1=+\infty$\\Loại do vô nghiệm};
+\node (n2) at (3.6,-2.1) {$N_2:\ (x,y)=(1;0{,}5)$\\$b_2=4$; $y$ phân số};
+\draw[->] (n0) -- node[edge label,above left] {$x=0$} (n1);
+\draw[->] (n0) -- node[edge label,above right] {$x=1$} (n2);
+\node (n3) at (0.7,-4.5) {$N_3:\ 2\ge3$ vô lý\\LP vô nghiệm, $b_3=+\infty$\\Loại do vô nghiệm};
+\node (n4) at (6.4,-4.5) {$N_4:\ (x,y)=(1;1)$\\$b_4=5$; $\mathrm{UB}=5$\\Loại vì nghiệm LP thỏa điều kiện nguyên};
+\draw[->] (n2) -- node[edge label,left] {$y=0$} (n3);
+\draw[->] (n2) -- node[edge label,right] {$y=1$} (n4);
+\node at (0.8,-6.1) {Không còn nút mở: $\mathrm{LB}=\mathrm{UB}=5$, chứng minh tối ưu.};
+\end{tikzpicture}%
+}
+\end{center}
+\begin{center}\small\itshape Hình 2  Cây đầy đủ với năm nút được đánh giá\end{center}
+\textbf{Nút }$N_{1}$\textbf{, nhánh }$x=0$\textbf{.} Điều kiện $2y\ge 3$, tức $y\ge 1{,}5$, mâu thuẫn $y\le 1$. Tôi loại nút do LP vô nghiệm; cận được quy ước là $+\infty$, không phải giá trị của một nghiệm LP tối ưu.
+
+\textbf{Nút }$N_{2}$\textbf{, nhánh }$x=1$\textbf{.} Điều kiện là $y\ge 0{,}5$, mục tiêu $3+2y$. LP đạt $(1;0{,}5)$ với $b_{2}=4$. Vì nghiệm chưa nguyên, tôi phân nhánh trên $y$ thành $y=0$ và $y=1$.
+
+\textbf{Nút }$N_{3}$\textbf{, nhánh }$x=1,y=0$\textbf{.} Vế trái bằng 2, nhỏ hơn 3 nên loại do vô nghiệm. 
+
+\textbf{Nút }$N_{4}$\textbf{, nhánh }$x=1,y=1$\textbf{.} LP có nghiệm nguyên $(1;1)$, chi phí 5. Tôi cập nhật nghiệm đương nhiệm $(1;1)$, $\mathrm{UB}=5$ rồi loại nút do đã tối ưu bài toán con.
+
+Hết nút mở và đã có nghiệm đương nhiệm nên $\mathrm{LB}=\mathrm{UB}=5$, chứng minh tối ưu bằng 5. Trong cây, hai nút bị loại do vô nghiệm và một nút lá được xử lý xong vì nghiệm tối ưu LP đã thỏa tính nguyên. Tiêu chuẩn loại chỉ bằng cận không xuất hiện riêng trong ví dụ này.
+
+Theo thứ tự $N_{0},N_{1},N_{2},N_{3},N_{4}$, sau khi loại $N_{1}$ và giải $N_{2}$, cận toàn cục bằng 4; xử lý hết hai con của $N_{2}$ thì cận tăng lên 5. Nút con chưa giải có thể kế thừa cận cha, nhưng không được dùng cận 5 của một lá cho toàn bài toán khi còn nhánh chưa xử lý.
+
+\subsection{Bài 3: Diễn giải nhật ký bộ giải và báo cáo kết quả}
+\taskpart{b. Diễn giải nhật ký bộ giải khi hết thời gian}
+Nhật ký giả định của một bài toán tối thiểu hóa gồm các thông tin: \texttt{best feasible = 120}, \texttt{best bound = 105} và \texttt{time limit reached}. Tôi diễn giải dữ liệu đề bài này, không coi đây là một lần chạy thực nghiệm của báo cáo.
+
+{\small
+\begin{tabularx}{\linewidth}{|>{\hsize=0.49097\hsize\linewidth=\hsize}Y|>{\hsize=1.50903\hsize\linewidth=\hsize}Y|}
+\hline
+\rowcolor{black!8} \textbf{Thông tin trong nhật ký bộ giải} & \textbf{Diễn giải chính xác} \\ \hline
+\texttt{best feasible = 120} & Đã tìm được ít nhất một nghiệm khả thi; nghiệm tốt nhất hiện có cho $\mathrm{UB}=120$. \\ \hline
+\texttt{best bound = 105} & Lần chạy đã có cận dưới toàn cục $\mathrm{LB}=105$. \\ \hline
+\texttt{time limit reached} & Bộ giải dừng vì chạm giới hạn thời gian; không suy ra trạng thái tối ưu. \\ \hline
+Khoảng cho tối ưu & $105\le z^{*}\le 120$, nếu hai cận trong nhật ký giải là hợp lệ cho cùng bài toán. \\ \hline
+Mức độ chứng minh & Cận chưa trùng; từ thông tin đã cho, chưa được khẳng định bộ giải đã chứng minh tối ưu. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Độ chênh lệch tuyệt đối giữa hai cận là $\mathrm{UB}-\mathrm{LB}=120-105=15$. Với mẫu số $\mathrm{UB}$ theo đề, khoảng cách tối ưu tương đối khi dừng là:
+
+\[
+\operatorname{gap}_{\mathrm{MILP}}=100\times (\mathrm{UB}-\mathrm{LB})/\mathrm{UB}=100\times \frac{15}{120}=12{,}5\%.
+\]
+Tỷ lệ chưa nhân 100 là 0,125, không phải sai số thực sự so với giá trị tối ưu. Giá trị tối ưu có thể bằng 120 hoặc nhỏ hơn, miễn là không thấp hơn cận dưới 105. Thiếu $z_{\mathrm{LP}}$ và $z^{*}$ thì không tính được khoảng cách nguyên; thiếu $\mathrm{Opt}$ thì không tính được độ lệch so với giá trị tham chiếu.
+
+\taskpart{c. Cách báo cáo và sự thay đổi của cận dưới toàn cục}
+Báo cáo kết quả: “Khi hết thời gian, bộ giải đã tìm được nghiệm khả thi tốt nhất với giá trị mục tiêu 120, cận dưới 105, do đó $105\le z^{*}\le 120$. Khoảng cách theo $(\mathrm{UB}-\mathrm{LB})/\mathrm{UB}$ là 12,5\%; lần chạy chưa chứng minh tối ưu.”
+
+Cận dưới toàn cục khi kết thúc giải MILP có thể khác cận LP gốc vì phân nhánh thu hẹp từng miền con và loại các nút cận thấp. Trong Hình 2, cận gốc bằng 3,5; sau khi loại nhánh $x=0$ và giải nhánh $x=1$, cận toàn cục bằng 4, cuối cùng bằng 5.
+
+Các bước tiền xử lý và các lát cắt (cutting plane) cũng có thể cải thiện cận dưới. Vì vậy, cận ở nút gốc sau tiền xử lý hoặc bổ sung lát cắt chưa chắc bằng giá trị tối ưu LP riêng chỉ bỏ điều kiện nguyên. Tôi ghi rõ nguồn từng giá trị, không suy ra LP riêng từ cận cuối MILP.
+
+Nếu giá trị tối ưu tham chiếu đã xác thực bằng 120, tôi ghi thêm “đạt giá trị tối ưu tham chiếu” nhưng vẫn nêu “lần chạy chưa chứng minh tối ưu”. Nếu không có giá trị tham chiếu đã được xác minh, không thể tự chọn một số trong khoảng cận để coi là giá trị tối ưu thực sự.
+
+\section{Kết luận}
+Qua lý thuyết và bài tập, tôi phân biệt chất lượng nghiệm với khả năng chứng minh tối ưu. Phải kiểm tra tính khả thi của nghiệm trước khi so sánh chi phí: bài phân công cần kiểm tra giao việc và tải máy; CVRP cần kiểm tra khách, tuyến, tải, số xe và chi phí tính lại. Chi phí thấp không bù được vi phạm ràng buộc.
+
+Với tối thiểu hóa, giá trị tối ưu LP cho cận dưới và nghiệm nguyên khả thi cho cận trên. Phương pháp nhánh và cận kết hợp hai loại cận để tìm nghiệm và loại các khả năng không cải thiện. Tuy nhiên, cận LP chặt hơn chưa bảo đảm giải nhanh hơn, vì còn phụ thuộc quy mô mô hình và quá trình tìm kiếm. Chứng minh hoàn tất khi không còn khả năng cải thiện theo dung sai đã công bố.
+
+Khi báo cáo, tôi ghi dữ liệu, mô hình, trạng thái giải LP, giá trị tối ưu của bài toán nới lỏng LP, trạng thái giải MILP, nghiệm đương nhiệm, cận dưới, khoảng cách cùng công thức, thời gian và lý do dừng. Để so sánh mô hình, cần thêm số biến, số ràng buộc, thời gian tạo mô hình, máy, bộ giải và tham số chạy. Khi chưa có nghiệm, giá trị nghiệm để trống; hết thời gian không đồng nghĩa vô nghiệm. Tương tự, đạt giá trị tối ưu tham chiếu khác với việc lần chạy đã chứng minh tối ưu. Những thông tin này giúp đánh giá đúng kết quả và chuẩn bị thực nghiệm CVRP có thể kiểm tra lại.
+
+\section*{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+[1] Laurence A. Wolsey. Integer Programming. Second Edition. John Wiley \& Sons, 2021. ISBN 9781119606536. Bản PDF được cung cấp trong học phần. Các mục sử dụng chính: 1.1–1.3 và 1.5–1.7; 2.1–2.2; 7.1–7.6.
+
+\end{document}
