@@ -29,6 +29,7 @@ from app.components.evidence_panel import render_evidence_panel
 from app.components.postcheck_panel import render_postcheck_panel
 from app.view_models import build_view_model, vm_to_json
 from src.demo.fixture_loader import load_fixture_cases, run_case
+from src.demo.run_logger import save_live_run
 from src.llm.evidence_card import build_evidence_card
 from src.llm.evidence_filter import filter_flagged_words
 from src.llm.examiner import IELTSLLMExaminer
@@ -79,7 +80,13 @@ def _run_offline(path: str, sample: str, backend: str, model: str) -> dict:
         LOGGER.exception("Examiner backend %s failed", backend)
         error = f"{type(exc).__name__}: {exc}"
         card, meta = run_case(case, IELTSLLMExaminer(backend="fallback"))
-    return {"vm": build_view_model(case, card, meta), "xml": card.rendered_xml, "error": error, "backend": backend}
+    return {
+        "vm": build_view_model(case, card, meta),
+        "xml": card.rendered_xml,
+        "prompt": getattr(meta, "user_prompt", ""),
+        "error": error,
+        "backend": backend,
+    }
 
 
 def _sidebar_examiner() -> tuple[str, str]:
@@ -94,9 +101,19 @@ def _sidebar_examiner() -> tuple[str, str]:
     return backend, model.strip()
 
 
-def _show_result(vm: dict, xml: str, audio_bytes: bytes | None, error: str | None = None) -> None:
+def _show_result(
+    vm: dict,
+    xml: str,
+    audio_bytes: bytes | None,
+    error: str | None = None,
+    *,
+    full_prompt: str = "",
+    saved_dir: str | None = None,
+) -> None:
     if error:
         st.error(f"Bộ chấm LLM gặp lỗi, đang hiển thị kết quả quy tắc cục bộ. Chi tiết: {error}")
+    if saved_dir:
+        st.success(f"Đã lưu đầy đủ output từng tầng tại: `{saved_dir}`")
     tab_band, tab_evidence, tab_post, tab_compare = st.tabs(
         ["Tổng quan", "Bằng chứng", "Kiểm tra hậu kỳ", "Trước / sau khi lọc"]
     )
@@ -110,6 +127,9 @@ def _show_result(vm: dict, xml: str, audio_bytes: bytes | None, error: str | Non
         render_compare_panel(vm)
     with st.expander("Thẻ bằng chứng gửi cho LLM"):
         st.code(xml, language="xml")
+    if full_prompt:
+        with st.expander("Toàn bộ prompt gửi cho LLM (gồm RAG + thẻ bằng chứng)"):
+            st.code(full_prompt, language="xml")
     with st.expander("View model (JSON)"):
         st.code(vm_to_json(vm), language="json")
 
@@ -136,7 +156,13 @@ def render_offline() -> None:
         up = st.file_uploader(f"Tải lên âm thanh cho {Path(sample).name} (tuỳ chọn, để nghe lại từng từ)",
                               type=list(AUDIO_FORMATS), key=f"up_{sample}")
         audio_bytes = up.getvalue() if up is not None else None
-    _show_result(result["vm"], result["xml"], audio_bytes, result["error"])
+    _show_result(
+        result["vm"],
+        result["xml"],
+        audio_bytes,
+        result["error"],
+        full_prompt=result.get("prompt", ""),
+    )
 
 
 def render_live() -> None:
@@ -146,9 +172,11 @@ def render_live() -> None:
     if source == "Micrô":
         clip = st.audio_input("Thu âm")
         extension = "wav"
+        clip_name = "mic_recording.wav"
     else:
         clip = st.file_uploader("Tải tệp âm thanh", type=list(AUDIO_FORMATS))
         extension = Path(clip.name).suffix.lower().lstrip(".") if clip is not None else None
+        clip_name = clip.name if clip is not None else "live_clip.wav"
 
     if clip is None or extension not in AUDIO_FORMATS:
         st.session_state.pop("live_clip_result", None)
@@ -192,9 +220,23 @@ def render_live() -> None:
 
     assessment = cached["assessment"]
     if assessment.band_range is None or assessment.evidence is None:
+        if "saved_dir" not in cached:
+            try:
+                saved = save_live_run(
+                    audio_bytes=audio,
+                    audio_name=clip_name,
+                    extension=extension,
+                    assessment=assessment,
+                )
+                cached["saved_dir"] = str(saved)
+            except Exception:  # noqa: BLE001
+                LOGGER.exception("Failed to save rejected live run")
+                cached["saved_dir"] = None
         st.warning("Chưa đủ dữ liệu để ước lượng mức phát âm")
         if assessment.reason:
             st.caption(assessment.reason)
+        if cached.get("saved_dir"):
+            st.caption(f"Đã lưu bản thu & log Phase A tại: `{cached['saved_dir']}`")
         return
 
     if "result" not in cached:
@@ -210,11 +252,43 @@ def render_live() -> None:
                 LOGGER.exception("Examiner backend %s failed", backend)
                 error = f"{type(exc).__name__}: {exc}"
                 meta = IELTSLLMExaminer(backend="fallback").examine(card)
-            case = SimpleNamespace(audio_file=f"live_clip.{extension}", openpa=assessment.openpa,
+            case = SimpleNamespace(audio_file=clip_name, openpa=assessment.openpa,
                                    issues=assessment.issues, review_words=assessment.review_words)
-            cached["result"] = {"vm": build_view_model(case, card, meta), "xml": card.rendered_xml, "error": error}
+            vm = build_view_model(case, card, meta)
+            saved_dir = None
+            try:
+                saved_dir = str(
+                    save_live_run(
+                        audio_bytes=audio,
+                        audio_name=clip_name,
+                        extension=extension,
+                        assessment=assessment,
+                        confirmed_words=confirmed_words,
+                        review_words=review_words,
+                        card=card,
+                        meta=meta,
+                        vm=vm,
+                        error=error,
+                    )
+                )
+            except Exception:  # noqa: BLE001
+                LOGGER.exception("Failed to save live run outputs")
+            cached["result"] = {
+                "vm": vm,
+                "xml": card.rendered_xml,
+                "prompt": getattr(meta, "user_prompt", ""),
+                "error": error,
+                "saved_dir": saved_dir,
+            }
     res = cached["result"]
-    _show_result(res["vm"], res["xml"], audio, res["error"])
+    _show_result(
+        res["vm"],
+        res["xml"],
+        audio,
+        res["error"],
+        full_prompt=res.get("prompt", ""),
+        saved_dir=res.get("saved_dir"),
+    )
 
 
 def main() -> None:

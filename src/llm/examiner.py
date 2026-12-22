@@ -103,6 +103,7 @@ class ExaminerRunMeta:
     selected_anchor_ids: list[str] = field(default_factory=list)
     rag_docs: list[dict] = field(default_factory=list)
     rag_source: str = "local_kb"
+    user_prompt: str = ""
 
 
 def build_examiner_user_prompt(card: EvidenceCard, retrieved: dict) -> str:
@@ -388,6 +389,7 @@ class IELTSLLMExaminer:
                 selected_anchor_ids=retrieved["selected_anchor_ids"],
                 rag_docs=rag_docs,
                 rag_source=rag_source,
+                user_prompt=user_prompt,
             )
 
         check1 = validate_examiner_output(
@@ -403,6 +405,7 @@ class IELTSLLMExaminer:
                 selected_anchor_ids=retrieved["selected_anchor_ids"],
                 rag_docs=rag_docs,
                 rag_source=rag_source,
+                user_prompt=user_prompt,
             )
 
         # Retry once at temperature=0.0 with explicit violation feedback (§8)
@@ -433,6 +436,7 @@ class IELTSLLMExaminer:
                         selected_anchor_ids=retrieved["selected_anchor_ids"],
                         rag_docs=rag_docs,
                         rag_source=rag_source,
+                        user_prompt=user_prompt,
                     )
                 return ExaminerRunMeta(
                     output=check2.output,
@@ -445,6 +449,7 @@ class IELTSLLMExaminer:
                     selected_anchor_ids=retrieved["selected_anchor_ids"],
                     rag_docs=rag_docs,
                     rag_source=rag_source,
+                    user_prompt=user_prompt,
                 )
 
         # Final safety net: sanitize attempt 1 if parseable, else deterministic fallback
@@ -463,4 +468,5 @@ class IELTSLLMExaminer:
             selected_anchor_ids=retrieved["selected_anchor_ids"],
             rag_docs=rag_docs,
             rag_source=rag_source,
+            user_prompt=user_prompt,
         )
