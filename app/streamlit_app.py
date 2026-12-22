@@ -98,10 +98,17 @@ def render_live() -> None:
     assessment = cached["assessment"]
     if assessment.level is None:
         st.warning("Chưa đủ dữ liệu để ước lượng mức phát âm")
+    elif assessment.openpa is not None:
+        c1, c2, c3, c4, c5 = st.columns(5)
+        c1.metric("Tổng thể (OpenPA)", f"{assessment.openpa.total:.1f} / 10")
+        c2.metric("Độ chính xác", f"{assessment.openpa.accuracy:.1f} / 10")
+        c3.metric("Độ trôi chảy", f"{assessment.openpa.fluency:.1f} / 10")
+        c4.metric("Ngữ điệu", f"{assessment.openpa.prosodic:.1f} / 10")
+        c5.metric("Tham chiếu CEFR", assessment.level)
     else:
         st.metric("Mức phát âm tham chiếu CEFR", assessment.level)
     if assessment.reason:
-        st.write(assessment.reason)
+        st.caption(assessment.reason)
 
     issues = sorted(assessment.issues, key=lambda issue: issue.start_sec)
     words_to_play = issues or assessment.review_words
@@ -118,6 +125,8 @@ def render_live() -> None:
             if issues:
                 row["IPA mục tiêu"] = f"/{word.canonical_ipa}/"
                 row["IPA quan sát"] = f"[{word.spoken_ipa}]" if word.spoken_ipa else "∅"
+                row["Mức độ"] = word.severity
+                row["Chi tiết"] = word.error_detail or word.error_type
             rows.append(row)
         st.table(rows)
         selected = st.selectbox(
@@ -137,11 +146,40 @@ def render_live() -> None:
             except (OSError, subprocess.SubprocessError, ValueError):
                 st.warning("Không phát được đoạn này. Bạn có thể nghe lại bản thu theo mốc thời gian.")
 
+    if assessment.evidence is not None and assessment.evidence.prosody is not None:
+        pros = assessment.evidence.prosody
+        with st.expander("Phân tích ngữ điệu & nhịp điệu (Praat)", expanded=pros.is_monotone):
+            p1, p2, p3, p4 = st.columns(4)
+            p1.metric("Cao độ trung bình (F0)", f"{pros.f0_mean_hz:.1f} Hz")
+            p2.metric(
+                "Biến thiên cao độ",
+                f"{pros.f0_std_st:.2f} st",
+                delta="Đều giọng (Monotone)" if pros.is_monotone else "Tự nhiên",
+                delta_color="inverse" if pros.is_monotone else "normal",
+            )
+            p3.metric("Tốc độ nói", f"{pros.speech_rate_wpm:.0f} từ/phút")
+            p4.metric("Khoảng dừng", f"{pros.pause_count} ({pros.avg_pause_sec:.2f}s)")
+            if pros.pitch_contour:
+                fig_f0 = go.Figure()
+                fig_f0.add_trace(go.Scatter(
+                    x=[p.time_sec for p in pros.pitch_contour],
+                    y=[p.f0_hz for p in pros.pitch_contour],
+                    mode="lines",
+                    name="F0 (Hz)",
+                ))
+                fig_f0.update_layout(xaxis_title="Thời gian (giây)", yaxis_title="F0 (Hz)", height=260)
+                st.plotly_chart(fig_f0, use_container_width=True)
+
     if issues or assessment.level is not None:
         st.subheader("Gợi ý luyện phát âm")
         if "feedback" not in cached:
             with st.spinner("Đang chuẩn bị gợi ý…"):
-                cached["feedback"] = generate_feedback(issues)
+                prosody = assessment.evidence.prosody if assessment.evidence is not None else None
+                cached["feedback"] = generate_feedback(
+                    issues,
+                    prosody=prosody,
+                    openpa=assessment.openpa,
+                )
         st.write(cached["feedback"])
 
 

@@ -14,7 +14,8 @@ groq:
 
 acoustic:
   sample_rate: 16000
-  phoneme_model: "facebook/wav2vec2-lv-60-espeak-cv-ft"
+  phoneme_model: "KoelLabs/xlsr-english-01"
+  legacy_phoneme_model: "facebook/wav2vec2-lv-60-espeak-cv-ft"
   gop_error_threshold: -2.0
   gop_warning_threshold: -1.0
   f0_min_hz: 75.0
@@ -34,6 +35,14 @@ pronunciation_reference:
   maximum_mean_phone_edit_ratios: [0.10, 0.23, 0.38, 1.0]
   review_minimum_phone_edit_ratio: 0.50
   review_minimum_asr_confidence: 0.90
+
+openpa:
+  enabled: true
+  model_path: "checkpoints/openpa"
+  device: "cuda"
+  max_chunk_sec: 28.0
+  # C1, B2, B1, A2. Experimental OpenPA total-score (0-10) cutoffs, not yet calibrated to S&I CEFR labels.
+  minimum_total_scores: [8.5, 7.0, 5.5, 0.0]
 
 lora:
   base_model: "microsoft/wavlm-base-plus"

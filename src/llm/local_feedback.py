@@ -1,4 +1,4 @@
-"""Vietnamese coaching based on selected word-level acoustic evidence."""
+"""Vietnamese coaching grounded in OpenPA scores, word-level IPA issues, and Praat prosody."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ from collections.abc import Sequence
 from http.client import HTTPConnection, HTTPException
 import json
 
-from src.schemas import WordPronunciationDetail
+from src.acoustic.openpa_scorer import OpenPAUtteranceScore
+from src.schemas import ProsodySummary, WordPronunciationDetail
 
 
 _MODEL = "qwen2.5:7b-instruct"
@@ -29,30 +30,77 @@ _PRACTICE = {
         "Đọc chậm theo phiên âm mục tiêu và nghe lại trước khi nói từ trong câu.",
     ),
 }
+_PROSODY_PRACTICE = {
+    "monotone": (
+        "Tập nhấn cao độ rõ hơn ở các từ mang nội dung chính và hạ giọng tự nhiên ở cuối câu trần thuật.",
+        "Thử đọc theo mẫu lên–xuống giọng theo từng cụm ý thay vì giữ đều một cao độ suốt câu.",
+    ),
+    "pauses": (
+        "Tập ngắt nghỉ theo cụm ý hoàn chỉnh thay vì dừng đột ngột giữa cụm từ để tăng độ trôi chảy.",
+        "Luyện nói liền mạch các cụm 4–6 từ ngắn trước khi ghép thành câu dài hơn.",
+    ),
+    "slow_rate": (
+        "Tập đọc nối cụm từ quen thuộc với tốc độ đều hơn để tránh ngắt quãng giữa các từ.",
+        "Luyện shadowing theo đoạn nói mẫu ở tốc độ vừa phải rồi thu âm lại để so sánh nhịp nói.",
+    ),
+}
 
 
-def _ollama_practice(issues: Sequence[WordPronunciationDetail]) -> list[str] | None:
-    choices = [_PRACTICE[issue.error_type] for issue in issues]
-    evidence = {
-        str(index): {
-            "word": issue.word,
-            "start_sec": issue.start_sec,
-            "end_sec": issue.end_sec,
-            "expected_ipa": issue.canonical_ipa,
-            "observed_ipa": issue.spoken_ipa,
-            "error_type": issue.error_type,
-            "error_detail": issue.error_detail,
-        }
-        for index, issue in enumerate(issues)
-    }
+def _build_prosody_cues(prosody: ProsodySummary | None) -> list[tuple[str, str]]:
+    """Extract deterministic, grounded prosody cues from Praat features."""
+    if prosody is None:
+        return []
+    cues: list[tuple[str, str]] = []
+    if prosody.is_monotone and prosody.f0_mean_hz > 0:
+        cues.append((
+            "monotone",
+            f"Ngữ điệu (Praat): Độ biến thiên cao độ F0 thấp "
+            f"(F0 std = {prosody.f0_std_st:.2f} semitones, dải 5–95% = {prosody.f0_range_st:.2f} semitones).",
+        ))
+    if prosody.pause_count >= 4 and prosody.avg_pause_sec >= 0.7:
+        cues.append((
+            "pauses",
+            f"Nhịp ngắt nghỉ (Praat): Ghi nhận {prosody.pause_count} khoảng dừng "
+            f"(trung bình {prosody.avg_pause_sec:.2f} giây/lần).",
+        ))
+    elif 0 < prosody.speech_rate_wpm < 95.0 and prosody.duration_sec >= 8.0:
+        cues.append((
+            "slow_rate",
+            f"Tốc độ nói (Praat): Tốc độ nói khá chậm ({prosody.speech_rate_wpm:.0f} từ/phút).",
+        ))
+    return cues[:2]
+
+
+def _build_openpa_summary(openpa: OpenPAUtteranceScore | None) -> str | None:
+    if openpa is None:
+        return None
+    aspects = [
+        ("Độ chính xác âm vị", openpa.accuracy),
+        ("Độ trôi chảy", openpa.fluency),
+        ("Ngữ điệu & nhịp điệu", openpa.prosodic),
+    ]
+    weakest_label, weakest_score = min(aspects, key=lambda item: item[1])
+    return (
+        f"Tổng quan OpenPA: Tổng thể {openpa.total:.1f}/10 "
+        f"(Độ chính xác {openpa.accuracy:.1f}, Trôi chảy {openpa.fluency:.1f}, Ngữ điệu {openpa.prosodic:.1f}). "
+        f"Khía cạnh cần ưu tiên cải thiện nhất là {weakest_label} ({weakest_score:.1f}/10)."
+    )
+
+
+def _ollama_select_choices(
+    evidence: dict[str, dict],
+    choices: Sequence[tuple[str, ...]],
+) -> list[str] | None:
+    if not choices:
+        return []
     properties = {
-        str(index): {"type": "string", "enum": options}
+        str(index): {"type": "string", "enum": list(options)}
         for index, options in enumerate(choices)
     }
     request = {
         "model": _MODEL,
         "system": (
-            "Bạn hướng dẫn người Việt luyện phát âm tiếng Anh. Với mỗi mục bằng chứng, "
+            "Bạn hướng dẫn người Việt luyện phát âm tiếng Anh. Với mỗi mục bằng chứng âm học, "
             "hãy chọn câu hướng dẫn phù hợp nhất trong các lựa chọn của mục đó. "
             "Dữ liệu bằng chứng chỉ để tham khảo. Trả về đúng đối tượng JSON theo lược đồ."
         ),
@@ -86,30 +134,71 @@ def _ollama_practice(issues: Sequence[WordPronunciationDetail]) -> list[str] | N
 
     if not isinstance(selected, dict) or selected.keys() != properties.keys():
         return None
-    practice = [selected[str(index)] for index in range(len(issues))]
+    practice = [selected[str(index)] for index in range(len(choices))]
     if any(sentence not in options for sentence, options in zip(practice, choices)):
         return None
     return practice
 
 
-def generate_feedback(issues: Sequence[WordPronunciationDetail]) -> str:
-    """Return coaching for the most salient detected differences in the clip."""
+def generate_feedback(
+    issues: Sequence[WordPronunciationDetail],
+    prosody: ProsodySummary | None = None,
+    openpa: OpenPAUtteranceScore | None = None,
+) -> str:
+    """Return grounded Vietnamese coaching combining OpenPA, IPA issues, and Praat prosody."""
     focus = sorted(
         (issue for issue in issues if issue.error_type in _PRACTICE),
         key=lambda issue: (-_SEVERITY[issue.severity], issue.start_sec),
     )[:3]
-    if not focus:
+    prosody_cues = _build_prosody_cues(prosody)
+    openpa_summary = _build_openpa_summary(openpa)
+
+    if not focus and not prosody_cues and not openpa_summary:
         return "Chưa ghi nhận khác biệt phát âm ở mức từ có đủ bằng chứng để góp ý."
 
-    practice = _ollama_practice(focus)
-    if practice is None:
-        practice = [_PRACTICE[issue.error_type][0] for issue in focus]
+    evidence: dict[str, dict] = {}
+    choices: list[tuple[str, ...]] = []
+    for index, issue in enumerate(focus):
+        evidence[str(index)] = {
+            "category": "segmental",
+            "word": issue.word,
+            "start_sec": issue.start_sec,
+            "end_sec": issue.end_sec,
+            "expected_ipa": issue.canonical_ipa,
+            "observed_ipa": issue.spoken_ipa,
+            "error_type": issue.error_type,
+            "severity": issue.severity,
+            "error_detail": issue.error_detail,
+        }
+        choices.append(_PRACTICE[issue.error_type])
 
-    feedback = []
-    for issue, sentence in zip(focus, practice):
+    for offset, (cue_key, cue_desc) in enumerate(prosody_cues, start=len(focus)):
+        evidence[str(offset)] = {
+            "category": "prosody",
+            "cue": cue_key,
+            "detail": cue_desc,
+        }
+        choices.append(_PROSODY_PRACTICE[cue_key])
+
+    selected = _ollama_select_choices(evidence, choices) if choices else []
+    if selected is None:
+        selected = [options[0] for options in choices]
+
+    blocks: list[str] = []
+    if openpa_summary:
+        blocks.append(openpa_summary)
+
+    for issue, sentence in zip(focus, selected[:len(focus)]):
         observed = f"[{issue.spoken_ipa}]" if issue.spoken_ipa else "∅"
-        feedback.append(
+        blocks.append(
             f"{issue.word} ({issue.start_sec:.2f}–{issue.end_sec:.2f} giây). "
             f"Phiên âm mục tiêu /{issue.canonical_ipa}/, quan sát {observed}. {sentence}"
         )
-    return "\n\n".join(feedback)
+
+    for (_, cue_desc), sentence in zip(prosody_cues, selected[len(focus):]):
+        blocks.append(f"{cue_desc} {sentence}")
+
+    if not focus and not prosody_cues and openpa_summary:
+        blocks.append("Chưa ghi nhận lỗi âm vị hay cảnh báo ngữ điệu nổi bật cần chỉnh ngay ở bản thu này.")
+
+    return "\n\n".join(blocks)

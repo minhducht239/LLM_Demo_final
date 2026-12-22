@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import logging
 from pathlib import Path
 import re
 import subprocess
@@ -14,11 +15,20 @@ import numpy as np
 import yaml
 
 from src.acoustic.evidence_builder import AcousticEvidenceBuilder, NoSpeechDetectedError
+from src.acoustic.openpa_scorer import (
+    OpenPAResult,
+    OpenPAScorer,
+    OpenPAUtteranceScore,
+    OpenPAWordScore,
+    map_openpa_to_cefr,
+)
+from src.asr.transcriber import WordTimestamp
 from src.schemas import AcousticEvidenceReport, WordPronunciationDetail
 
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "config.yaml"
 REFERENCE_LEVELS = ("C1", "B2", "B1", "A2")
+LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -28,12 +38,39 @@ class PronunciationResult:
     issues: list[WordPronunciationDetail]
     evidence: AcousticEvidenceReport | None = None
     review_words: list[WordPronunciationDetail] = field(default_factory=list)
+    openpa: OpenPAUtteranceScore | None = None
+    openpa_words: list[OpenPAWordScore] = field(default_factory=list)
+    scoring_source: str = "segmental_proxy"
 
 
 class PronunciationAssessor:
-    def __init__(self, builder: AcousticEvidenceBuilder | None = None):
-        self.config = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))["pronunciation_reference"]
+    def __init__(
+        self,
+        builder: AcousticEvidenceBuilder | None = None,
+        openpa_scorer: OpenPAScorer | None = None,
+        *,
+        use_openpa: bool | None = None,
+    ):
+        raw_cfg = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+        self.config = raw_cfg["pronunciation_reference"]
+        self.openpa_config = raw_cfg.get("openpa", {})
         self.builder = builder or AcousticEvidenceBuilder(local=True)
+        self.use_openpa = (
+            bool(self.openpa_config.get("enabled", False))
+            if use_openpa is None
+            else bool(use_openpa)
+        )
+        self.openpa_scorer = openpa_scorer
+        if self.openpa_scorer is None and self.use_openpa:
+            model_path = self.openpa_config.get("model_path", "checkpoints/openpa")
+            resolved_path = Path(model_path)
+            if not resolved_path.is_absolute():
+                resolved_path = CONFIG_PATH.parents[1] / resolved_path
+            self.openpa_scorer = OpenPAScorer(
+                model_path=resolved_path,
+                device=str(self.openpa_config.get("device", "cuda")),
+                max_chunk_sec=float(self.openpa_config.get("max_chunk_sec", 28.0)),
+            )
 
     def assess(self, audio_path: str | Path) -> PronunciationResult:
         with TemporaryDirectory(prefix="pronunciation_") as folder:
@@ -46,9 +83,53 @@ class PronunciationAssessor:
                 report = self.builder.build(wav_path, sample_id=uuid4().hex)
             except NoSpeechDetectedError:
                 return PronunciationResult(None, "Không nhận diện được lời nói tiếng Anh trong đoạn thu.", [])
-            return self.assess_evidence(report.model_copy(update={"audio_path": None}))
 
-    def assess_evidence(self, report: AcousticEvidenceReport) -> PronunciationResult:
+            openpa_result: OpenPAResult | None = None
+            if (
+                self.use_openpa
+                and self.openpa_scorer is not None
+                and self._has_sufficient_evidence(report)
+            ):
+                try:
+                    word_ts = [
+                        WordTimestamp(
+                            word=w.word,
+                            start_sec=w.start_sec,
+                            end_sec=w.end_sec,
+                            confidence=w.asr_confidence,
+                        )
+                        for w in report.words
+                    ]
+                    openpa_result = self.openpa_scorer.score_file(
+                        wav_path,
+                        report.transcript,
+                        words=word_ts,
+                    )
+                except Exception:
+                    LOGGER.warning(
+                        "OpenPA scoring failed; falling back to segmental phone-edit proxy.",
+                        exc_info=True,
+                    )
+            return self.assess_evidence(
+                report.model_copy(update={"audio_path": None}),
+                openpa_result=openpa_result,
+            )
+
+    def _has_sufficient_evidence(self, report: AcousticEvidenceReport) -> bool:
+        edit_ratios = [word.phone_edit_ratio for word in report.words if word.phone_edit_ratio is not None]
+        recognized = len(re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)*", report.transcript))
+        coverage = len(edit_ratios) / max(recognized, 1)
+        return not (
+            len(edit_ratios) < self.config["minimum_scored_words"]
+            or coverage < self.config["minimum_word_coverage"]
+            or report.avg_asr_confidence < self.config["minimum_asr_confidence"]
+        )
+
+    def assess_evidence(
+        self,
+        report: AcousticEvidenceReport,
+        openpa_result: OpenPAResult | None = None,
+    ) -> PronunciationResult:
         issues = [word for word in report.words if word.error_type != "none"]
         review_words = [
             word for word in report.words
@@ -63,12 +144,7 @@ class PronunciationAssessor:
         review_words = review_words[:3]
         edit_ratios = [word.phone_edit_ratio for word in report.words if word.phone_edit_ratio is not None]
         recognized = len(re.findall(r"[A-Za-z]+(?:['’][A-Za-z]+)*", report.transcript))
-        coverage = len(edit_ratios) / max(recognized, 1)
-        if (
-            len(edit_ratios) < self.config["minimum_scored_words"]
-            or coverage < self.config["minimum_word_coverage"]
-            or report.avg_asr_confidence < self.config["minimum_asr_confidence"]
-        ):
+        if not self._has_sufficient_evidence(report):
             return PronunciationResult(
                 None,
                 f"Phân tích được {len(edit_ratios)}/{recognized} từ. "
@@ -78,8 +154,22 @@ class PronunciationAssessor:
                 review_words,
             )
 
-        # Segmental proxy for the CEFR articulation descriptor. Pitch spread,
-        # accent and speech rate alone are not treated as proficiency.
+        if openpa_result is not None:
+            cutoffs = self.openpa_config.get("minimum_total_scores", [8.5, 7.0, 5.5, 0.0])
+            level = map_openpa_to_cefr(openpa_result.utterance.total, cutoffs)
+            return PronunciationResult(
+                level,
+                "Điểm đa khía cạnh (0–10) từ OpenPA (Whisper-medium + LoRA). "
+                "Mức CEFR chỉ mang tính tham chiếu thử nghiệm, chưa hiệu chỉnh trên nhãn người chấm nói tự do.",
+                issues,
+                report,
+                review_words,
+                openpa=openpa_result.utterance,
+                openpa_words=list(openpa_result.words),
+                scoring_source="openpa",
+            )
+
+        # Fallback segmental proxy for the CEFR articulation descriptor.
         mean_edit_ratio = sum(edit_ratios) / len(edit_ratios)
         level = next(
             level
@@ -93,6 +183,7 @@ class PronunciationAssessor:
             issues,
             report,
             review_words,
+            scoring_source="segmental_proxy",
         )
 
     def _normalize_audio(self, source: str | Path, target: Path) -> None:
