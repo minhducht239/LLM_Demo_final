@@ -118,8 +118,9 @@ def render_live() -> None:
             st.caption("Có khác biệt âm học ở các từ này. Hãy nghe lại để kiểm tra từ và cách phát âm.")
         rows = []
         for word in words_to_play:
+            clean_word = word.word.strip(" \".,!?;:()[]“”") or word.word
             row = {
-                "Từ": word.word,
+                "Từ": clean_word,
                 "Thời gian (giây)": f"{word.start_sec:.2f}–{word.end_sec:.2f}",
             }
             if issues:

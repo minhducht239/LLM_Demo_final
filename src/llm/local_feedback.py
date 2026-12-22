@@ -190,8 +190,9 @@ def generate_feedback(
 
     for issue, sentence in zip(focus, selected[:len(focus)]):
         observed = f"[{issue.spoken_ipa}]" if issue.spoken_ipa else "∅"
+        clean_word = issue.word.strip(" \".,!?;:()[]“”") or issue.word
         blocks.append(
-            f"{issue.word} ({issue.start_sec:.2f}–{issue.end_sec:.2f} giây). "
+            f"{clean_word} ({issue.start_sec:.2f}–{issue.end_sec:.2f} giây). "
             f"Phiên âm mục tiêu /{issue.canonical_ipa}/, quan sát {observed}. {sentence}"
         )
 

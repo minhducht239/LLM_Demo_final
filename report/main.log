@@ -1,10 +1,10 @@
-This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.6.13)  22 DEC 2026 14:12
+This is XeTeX, Version 3.141592653-2.6-0.999998 (TeX Live 2026) (preloaded format=xelatex 2026.6.13)  22 DEC 2026 18:00
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
  %&-line parsing enabled.
-**d:/LLM_Demo_final/report/main.tex
-(d:/LLM_Demo_final/report/main.tex
+**main.tex
+(./main.tex
 LaTeX2e <2026-06-01>
 L3 programming layer <2026-05-26>
 (c:/texlive/2026/texmf-dist/tex/latex/base/article.cls
@@ -701,7 +701,7 @@ Package uniquecounter Info: New unique counter `rerunfilecheck' on input line 2
 )
 \Hy@SectionHShift=\skip61
 )
-(d:/LLM_Demo_final/report/main.aux)
+(./main.aux)
 \openout1 = `main.aux'.
 
 LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 36.
@@ -824,7 +824,7 @@ LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
 * (1in=72.27pt=25.4mm, 1cm=28.453pt)
 
 Package hyperref Info: Link coloring OFF on input line 36.
-(d:/LLM_Demo_final/report/main.out) (d:/LLM_Demo_final/report/main.out)
+(./main.out) (./main.out)
 \@outlinefile=\write4
 \openout4 = `main.out'.
 
@@ -843,8 +843,7 @@ LaTeX Font Info:    Trying to load font information for U+msb on input line 61.
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 ) [1
 
-]
-(d:/LLM_Demo_final/report/main.toc
+] (./main.toc
 LaTeX Font Info:    Calculating math sizes for size <11.5> on input line 4.
 
 
@@ -870,12 +869,43 @@ LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <11.5> not available
 ] [4
 
 ] [5] [6] [7]
-Underfull \hbox (badness 1348) in paragraph at lines 303--304
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <11.5> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 281.
+
+Underfull \hbox (badness 3219) in paragraph at lines 287--288
+\TU/lmtt/m/n/11.5 2.6.0+cu124\TU/TimesNewRoman(0)/m/n/11.5 , \TU/lmtt/m/n/11.5 
+transformers 4.57.6\TU/TimesNewRoman(0)/m/n/11.5 , \TU/lmtt/m/n/11.5 peft 0.18.
+1\TU/TimesNewRoman(0)/m/n/11.5 , \TU/lmtt/m/n/11.5 faster-whisper\TU/TimesNewRo
+man(0)/m/n/11.5 , \TU/lmtt/m/n/11.5 praat-parselmouth\TU/TimesNewRoman(0)/m/n/1
+1.5 ,
+ []
+
+
+Underfull \hbox (badness 6691) in paragraph at lines 289--290
+[]\TU/TimesNewRoman(0)/b/n/11.5 Tầng 2 (ASR): \TU/lmtt/m/n/11.5 faster-whisper 
+\TU/TimesNewRoman(0)/m/n/11.5 bản \TU/lmtt/m/n/11.5 base\TU/TimesNewRoman(0)/m/
+n/11.5 , \TU/lmtt/m/n/11.5 device = cpu\TU/TimesNewRoman(0)/m/n/11.5 , \TU/lmtt
+/m/n/11.5 compute_type = int8\TU/TimesNewRoman(0)/m/n/11.5 ,
+ []
+
+[8]
+LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <12> not available
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 331.
+ [9] [10] [11]
+Underfull \hbox (badness 3601) in paragraph at lines 421--422
+[][][][][][][][] [] [][][][]$ \TU/TimesNewRoman(0)/m/n/11.5 (\TU/lmtt/m/n/11.5 
+--mode si\TU/TimesNewRoman(0)/m/n/11.5 ) và $[][][][] [] [][][][][][]$ (\TU/lmt
+t/m/n/11.5 --mode si --with-asr\TU/TimesNewRoman(0)/m/n/11.5 ) trên \TU/lmtt/m/
+n/11.5 Speak &
+ []
+
+[12]
+Underfull \hbox (badness 1348) in paragraph at lines 441--442
 \TU/TimesNewRoman(0)/m/it/10.95 of Pronunciation (GOP-SF)\TU/TimesNewRoman(0)/m
 /n/10.95 . IEEE Transactions on Audio, Speech, and Language Processing,
  []
 
-[8] [9] (d:/LLM_Demo_final/report/main.aux)
+[13] (./main.aux)
  ***********
 LaTeX2e <2026-06-01>
 L3 programming layer <2026-05-26>
@@ -886,15 +916,15 @@ LaTeX Font Warning: Size substitutions with differences
 (Font)              up to 0.5pt have occurred.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: BA3995D29AB1A141978CD8CADB249594;5917.
+(rerunfilecheck)             Checksum: B5F676260EED2626A5B82541B8E5993D;5964.
  ) 
 Here is how much of TeX's memory you used:
- 24495 strings out of 467813
- 502788 string characters out of 5427155
- 974065 words of memory out of 5000000
- 53163 multiletter control sequences out of 15000+600000
- 636446 words of font info for 107 fonts, out of 8000000 for 9000
+ 24610 strings out of 467813
+ 504729 string characters out of 5427155
+ 989517 words of memory out of 5000000
+ 53270 multiletter control sequences out of 15000+600000
+ 636510 words of font info for 115 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 84i,10n,94p,766b,469s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 84i,14n,94p,1509b,888s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on d:/LLM_Demo_final/report/main.xdv (10 pages, 228744 bytes).
+Output written on main.xdv (14 pages, 419240 bytes).

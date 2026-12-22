@@ -364,7 +364,11 @@ class SegmentalAnalyzer:
         return bool(phones) and all(phone.posterior >= _MIN_PHONE_POSTERIOR for phone in phones)
 
     def _analyze_slice(
-        self, clip: np.ndarray, word: WordTimestamp, variants: set[tuple[str, ...]]
+        self,
+        clip: np.ndarray,
+        word: WordTimestamp,
+        variants: set[tuple[str, ...]],
+        padded_clip: np.ndarray | None = None,
     ) -> WordPronunciationDetail | None:
         phones, posteriors = self._decode(clip)
         if not self._reliable(phones):
@@ -414,6 +418,17 @@ class SegmentalAnalyzer:
             tail_mass = float(posteriors[tail_start:, expected_ids].sum(axis=-1).max())
             if tail_mass > _MAX_DELETION_TARGET_POSTERIOR:
                 return None
+
+            # Confirm the deleted final consonant is also absent with +80ms right padding
+            # so early Whisper word-end timestamps do not trigger false final-consonant deletions.
+            if padded_clip is not None and len(padded_clip) > len(clip):
+                pad_phones, pad_posteriors = self._decode(padded_clip)
+                if any(_phones_match(expected[changed], p.symbol) for p in pad_phones[len(phones) - 1:]):
+                    return None
+                pad_tail_start = min(tail_start, pad_posteriors.shape[0] - 1)
+                pad_tail_mass = float(pad_posteriors[pad_tail_start:, expected_ids].sum(axis=-1).max())
+                if pad_tail_mass > _MAX_DELETION_TARGET_POSTERIOR:
+                    return None
 
             # Stability check under slight crop trim.
             trim = round(0.015 * _SAMPLE_RATE)
@@ -543,7 +558,9 @@ class SegmentalAnalyzer:
             bounded_word = WordTimestamp(word.word, start, end, word.confidence)
             detail = None
             if end - start >= _MIN_DIAGNOSTIC_WORD_SECONDS:
-                detail = self._analyze_slice(clip, bounded_word, variants)
+                pad_end = min(len(mono), end_sample + round(0.08 * _SAMPLE_RATE))
+                padded_clip = mono[start_sample:pad_end]
+                detail = self._analyze_slice(clip, bounded_word, variants, padded_clip=padded_clip)
 
             if self.include_acoustic_coverage:
                 block = (start_sample + end_sample) // (2 * _CONTEXT_WINDOW_SAMPLES)

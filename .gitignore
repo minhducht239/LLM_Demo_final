@@ -29,7 +29,7 @@ outputs/
 *.flac
 *.m4a
 *.ogg
-
+*.zip
 # Vector DB local persistence
 data/rag_kb/chroma_db/
 data/rag_kb/*.faiss
@@ -39,3 +39,4 @@ data/rag_kb/*.faiss
 Thumbs.db
 .vscode/
 .idea/
+l2arctic/

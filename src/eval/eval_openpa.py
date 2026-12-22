@@ -203,8 +203,18 @@ def evaluate_so762(limit: int, seed: int, device: str, with_asr: bool, asr_model
     return report
 
 
-def evaluate_si(data_root: Path, limit: int, seed: int, device: str) -> dict:
+def evaluate_si(
+    data_root: Path,
+    limit: int,
+    seed: int,
+    device: str,
+    with_asr: bool = False,
+    asr_model: str = "base",
+) -> dict:
     """Zero-shot OpenPA evaluation on Speak & Improve Train Part 1 (holistic + word tags)."""
+    from collections import defaultdict
+    from scipy.stats import pearsonr, spearmanr
+
     config_path = data_root / "text_generate" / "config" / "si_paths.yaml"
     cfg = yaml.safe_load(config_path.read_text(encoding="utf-8"))
     root = (config_path.parent.parent / cfg["root"]).resolve()
@@ -234,48 +244,97 @@ def evaluate_si(data_root: Path, limit: int, seed: int, device: str) -> dict:
     ffmpeg = shutil.which("ffmpeg")
     scorer = OpenPAScorer(device=device)
     scorer.load_model()
+    transcriber = LocalAudioTranscriber(model_name=asr_model, device="cpu", compute_type="int8") if with_asr else None
 
     clip_rows = []
+    asr_clip_rows = []
     word_labels = []
     word_neg_acc = []
     skipped_over_30s = 0
+    skipped_over_60s = 0
 
-    for clip_id, sub, path, transcript, holistic_score in clips:
-        lex_items = [item for item in transcript if "word" in item]
-        raw_words = [item["word"] for item in lex_items]
-        tags = [1 if "pronunciation" in item.get("marks", ()) else 0 for item in lex_items]
-        audio = _load_audio_16k(path, ffmpeg=ffmpeg)
-        if len(audio) / SAMPLE_RATE > 30.0:
-            skipped_over_30s += 1
-            continue
-        try:
-            res = scorer.score_array(audio, " ".join(raw_words))
-        except ValueError:
-            continue
-        clip_rows.append({
-            "clip_id": clip_id,
-            "submission": sub,
-            "holistic": holistic_score,
-            "accuracy": res.utterance.accuracy,
-            "fluency": res.utterance.fluency,
-            "prosodic": res.utterance.prosodic,
-            "total": res.utterance.total,
-        })
-        if len(res.words) == len(tags):
-            word_labels.extend(tags)
-            word_neg_acc.extend([-w.accuracy for w in res.words])
+    with TemporaryDirectory(prefix="openpa_si_") as tmpdir:
+        tmp_wav = Path(tmpdir) / "clip.wav"
+        for clip_id, sub, path, transcript, holistic_score in clips:
+            lex_items = [item for item in transcript if "word" in item]
+            raw_words = [item["word"] for item in lex_items]
+            tags = [1 if "pronunciation" in item.get("marks", ()) else 0 for item in lex_items]
+            audio = _load_audio_16k(path, ffmpeg=ffmpeg)
+            dur = len(audio) / SAMPLE_RATE
+            if dur > 60.0:
+                skipped_over_60s += 1
+                continue
 
-    from scipy.stats import pearsonr, spearmanr
+            if dur <= 30.0:
+                try:
+                    res = scorer.score_array(audio, " ".join(raw_words))
+                    clip_rows.append({
+                        "clip_id": clip_id,
+                        "submission": sub,
+                        "holistic": holistic_score,
+                        "accuracy": res.utterance.accuracy,
+                        "fluency": res.utterance.fluency,
+                        "prosodic": res.utterance.prosodic,
+                        "total": res.utterance.total,
+                    })
+                    if len(res.words) == len(tags):
+                        word_labels.extend(tags)
+                        word_neg_acc.extend([-w.accuracy for w in res.words])
+                except ValueError:
+                    pass
+            else:
+                skipped_over_30s += 1
 
-    hol = np.array([r["holistic"] for r in clip_rows])
-    corr = {}
-    for asp in ("accuracy", "fluency", "prosodic", "total"):
-        vals = np.array([r[asp] for r in clip_rows])
-        if len(vals) >= 2 and np.std(hol) > 0 and np.std(vals) > 0:
-            corr[asp] = {
-                "pcc_vs_si_holistic": round(float(pearsonr(hol, vals).statistic), 4),
-                "srcc_vs_si_holistic": round(float(spearmanr(hol, vals).statistic), 4),
-            }
+            if transcriber is not None:
+                sf.write(str(tmp_wav), audio, SAMPLE_RATE, subtype="PCM_16")
+                asr = transcriber.transcribe(tmp_wav)
+                if asr.transcript.strip():
+                    try:
+                        asr_res = scorer.score_file(tmp_wav, asr.transcript, words=asr.words)
+                        asr_clip_rows.append({
+                            "clip_id": clip_id,
+                            "submission": sub,
+                            "holistic": holistic_score,
+                            "accuracy": asr_res.utterance.accuracy,
+                            "fluency": asr_res.utterance.fluency,
+                            "prosodic": asr_res.utterance.prosodic,
+                            "total": asr_res.utterance.total,
+                        })
+                    except ValueError:
+                        pass
+
+    def _corr_block(rows: list[dict]) -> dict:
+        if len(rows) < 2:
+            return {}
+        hol = np.array([r["holistic"] for r in rows])
+        clip_corr = {}
+        for asp in ("accuracy", "fluency", "prosodic", "total"):
+            vals = np.array([r[asp] for r in rows])
+            if np.std(hol) > 0 and np.std(vals) > 0:
+                clip_corr[asp] = {
+                    "pcc_vs_si_holistic": round(float(pearsonr(hol, vals).statistic), 4),
+                    "srcc_vs_si_holistic": round(float(spearmanr(hol, vals).statistic), 4),
+                }
+        # Submission-level pooled correlation (matching S&I SLA score granularity)
+        by_sub: dict[str, list[dict]] = defaultdict(list)
+        for r in rows:
+            by_sub[r["submission"]].append(r)
+        sub_corr = {}
+        if len(by_sub) >= 3:
+            sub_hol = np.array([items[0]["holistic"] for items in by_sub.values()])
+            for asp in ("accuracy", "fluency", "prosodic", "total"):
+                sub_vals = np.array([np.mean([x[asp] for x in items]) for items in by_sub.values()])
+                if np.std(sub_hol) > 0 and np.std(sub_vals) > 0:
+                    sub_corr[asp] = {
+                        "pcc_vs_si_holistic": round(float(pearsonr(sub_hol, sub_vals).statistic), 4),
+                        "srcc_vs_si_holistic": round(float(spearmanr(sub_hol, sub_vals).statistic), 4),
+                    }
+        return {
+            "clips_scored": len(rows),
+            "submissions_scored": len(by_sub),
+            "clip_level": clip_corr,
+            "submission_level": sub_corr,
+        }
 
     word_eval = {}
     if word_labels and sum(word_labels) > 0:
@@ -288,16 +347,19 @@ def evaluate_si(data_root: Path, limit: int, seed: int, device: str) -> dict:
             "roc_auc_word_accuracy": round(float(roc_auc_score(yl, sc)), 4),
         }
 
-    return {
+    report: dict = {
         "mode": "si_openpa_zero_shot",
         "model": "fuann/openpa",
         "seed": seed,
         "selected_clips": len(clips),
-        "clips_scored_le_30s": len(clip_rows),
-        "clips_skipped_gt_30s": skipped_over_30s,
-        "utterance_correlation_vs_si_holistic": corr,
+        "clips_skipped_gt_30s_ref_mode": skipped_over_30s,
+        "clips_skipped_gt_60s": skipped_over_60s,
+        "reference_text_mode": _corr_block(clip_rows),
         "word_level_tag_detection": word_eval,
     }
+    if with_asr:
+        report["asr_open_response_mode"] = _corr_block(asr_clip_rows)
+    return report
 
 
 def main() -> None:
@@ -317,7 +379,14 @@ def main() -> None:
     else:
         if args.data_root is None:
             parser.error("--data-root is required for --mode si")
-        report = evaluate_si(args.data_root, args.limit, args.seed, args.device)
+        report = evaluate_si(
+            args.data_root,
+            args.limit,
+            args.seed,
+            args.device,
+            with_asr=args.with_asr,
+            asr_model=args.asr_model,
+        )
 
     out_path = args.output or (OUTPUT_DIR / f"{args.mode}_openpa.json")
     out_path.parent.mkdir(parents=True, exist_ok=True)
