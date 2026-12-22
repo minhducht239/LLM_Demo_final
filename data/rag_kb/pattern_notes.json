@@ -1,0 +1,194 @@
+{
+  "metadata": {
+    "source_note": "Phonetic pedagogy notes keyed by normalized error_pattern for deterministic retrieval."
+  },
+  "patterns": {
+    "sub:ʌ>ɑ": {
+      "title_vi": "Thay nguyên âm giữa ngắn /ʌ/ thành nguyên âm mở sau /ɑ/",
+      "functional_load": "medium",
+      "articulation_tip_vi": "Thả lỏng môi và nâng nhẹ phần giữa lưỡi cho /ʌ/ (ngắn, gọn), tránh hạ hàm quá sâu như /ɑ/.",
+      "minimal_pairs": ["cut / cot", "hut / hot", "luck / lock", "rush / rosh"],
+      "practice_sentences": [
+        "He was in a rush to cut the budget before lunch.",
+        "The bus got stuck in muddy traffic just after dusk.",
+        "Much luck comes from steady study rather than sudden jumps."
+      ]
+    },
+    "sub:u>ʊ": {
+      "title_vi": "Rút ngắn nguyên âm căng /u/ thành nguyên âm lỏng /ʊ/",
+      "functional_load": "medium",
+      "articulation_tip_vi": "Chu tròn môi rõ và giữ độ căng, kéo nhẹ độ dài cho /u/ để phân biệt với /ʊ/ ngắn và lỏng.",
+      "minimal_pairs": ["suit / soot", "fool / full", "pool / pull", "Luke / look"],
+      "practice_sentences": [
+        "She packed two blue suits into a new suitcase before noon.",
+        "The cool pool looked full of students during June.",
+        "Choose good food and move smoothly through the room."
+      ]
+    },
+    "sub:ɪ>i": {
+      "title_vi": "Căng hóa nguyên âm ngắn /ɪ/ thành /i/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Thả lỏng khóe miệng và đọc ngắn gọn /ɪ/ thay vì kéo căng môi sang hai bên như /i/.",
+      "minimal_pairs": ["ship / sheep", "live / leave", "bit / beat", "trip / tree"],
+      "practice_sentences": [
+        "This quick trip to the big city finishes at six.",
+        "Please sit in this seat and pick the crispest peach.",
+        "Six slim kids slipped into the swimming pool."
+      ]
+    },
+    "sub:i>ɪ": {
+      "title_vi": "Lỏng hóa nguyên âm dài /i/ thành /ɪ/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Nâng mặt lưỡi cao sát vòm cứng và kéo nhẹ khóe miệng để giữ rõ /i/.",
+      "minimal_pairs": ["sheep / ship", "leave / live", "seat / sit"],
+      "practice_sentences": [
+        "Each team needs clean sheets before the weekly meeting.",
+        "Keep the green key near the steel screen.",
+        "We believe sweet tea keeps people feeling peaceful."
+      ]
+    },
+    "sub:æ>ɛ": {
+      "title_vi": "Thu hẹp nguyên âm mở /æ/ thành /ɛ/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Hạ hàm dưới sâu hơn và mở rộng khóe miệng để tạo rõ độ mở của /æ/.",
+      "minimal_pairs": ["bad / bed", "man / men", "pan / pen", "sat / set"],
+      "practice_sentences": [
+        "That happy man carried a black bag back to the taxi.",
+        "Bad habits can damage an academic plan fast.",
+        "Pack the flat map and the camera into the backpack."
+      ]
+    },
+    "sub:ɛ>æ": {
+      "title_vi": "Mở rộng quá mức nguyên âm /ɛ/ thành /æ/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Giữ độ mở hàm ở mức trung bình cho /ɛ/, không hạ cằm quá thấp như /æ/.",
+      "minimal_pairs": ["bed / bad", "men / man", "pen / pan"],
+      "practice_sentences": [
+        "Ten guests checked into the best hotel on West Street.",
+        "Send the red letter before seven every Wednesday.",
+        "Better weather helped the tennis players get ready."
+      ]
+    },
+    "sub:ə>æ": {
+      "title_vi": "Đọc quá rõ âm tiết không trọng âm (/ə/ thành /æ/)",
+      "functional_load": "low",
+      "articulation_tip_vi": "Giảm lực và thả lỏng miệng hoàn toàn ở âm tiết không trọng âm để tạo âm schwa /ə/ nhẹ, giúp nhịp trọng âm tự nhiên hơn.",
+      "minimal_pairs": ["woman /wʊmən/", "human /hjumən/", "problem /pɹɑbləm/"],
+      "practice_sentences": [
+        "A common problem for learners is stressing every syllable evenly.",
+        "That woman opened a small bakery around the corner.",
+        "Focus on clear contrast between strong and weak syllables."
+      ]
+    },
+    "sub:z>s": {
+      "title_vi": "Vô thanh hóa âm xát hữu thanh /z/ thành /s/",
+      "functional_load": "medium",
+      "articulation_tip_vi": "Đặt tay lên cổ họng để cảm nhận độ rung dây thanh khi phát /z/, đặc biệt ở cuối từ số nhiều hoặc động từ ngôi thứ ba.",
+      "minimal_pairs": ["eyes / ice", "plays / place", "buzz / bus", "rise / rice"],
+      "practice_sentences": [
+        "His business always closes early on busy Fridays.",
+        "The prize winners chose amazing music for the jazz evening.",
+        "These days, zoos raise awareness about endangered zebras."
+      ]
+    },
+    "sub:θ>s": {
+      "title_vi": "Thay âm liên răng /θ/ thành /s/ hoặc /t/",
+      "functional_load": "low",
+      "articulation_tip_vi": "Đưa nhẹ đầu lưỡi chạm cạnh răng cửa trên rồi thổi luồng khí nhẹ ra ngoài cho /θ/.",
+      "minimal_pairs": ["think / sink", "thank / sank", "path / pass"],
+      "practice_sentences": [
+        "I think both pathways lead through the thick forest.",
+        "Thank you for three thoughtful birthday gifts.",
+        "Healthy habits take thirty days to become routine."
+      ]
+    },
+    "sub:ð>d": {
+      "title_vi": "Thay âm liên răng hữu thanh /ð/ thành /d/",
+      "functional_load": "low",
+      "articulation_tip_vi": "Đặt nhẹ đầu lưỡi giữa hai hàm răng và rung dây thanh thay vì bật đóng như /d/.",
+      "minimal_pairs": ["they / day", "there / dare", "breathe / breed"],
+      "practice_sentences": [
+        "They gathered together with their mother and brother.",
+        "Although the weather changed, they stayed there smoothly.",
+        "Breathe slowly and keep the rhythm steady throughout."
+      ]
+    },
+    "del_final:t": {
+      "title_vi": "Lược bỏ phụ âm tắc cuối /t/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Chạm đầu lưỡi rõ vào lợi trên ở cuối từ để đóng luồng khí /t/ (kể cả khi không bật hơi mạnh), giúp giữ rõ dạng quá khứ -ed và phân biệt từ.",
+      "minimal_pairs": ["flight / fly", "right / rye", "cat / cap", "late / lay"],
+      "practice_sentences": [
+        "He was late for the night flight at the bright gate.",
+        "Write a short note right after you meet the client.",
+        "Wait a quiet minute before you exit the street."
+      ]
+    },
+    "del_final:d": {
+      "title_vi": "Lược bỏ phụ âm tắc cuối /d/ (đặc biệt đuôi quá khứ -ed)",
+      "functional_load": "high",
+      "articulation_tip_vi": "Giữ rõ điểm chạm đầu lưỡi ở lợi trên kèm rung nhẹ cuối từ để phân biệt thì quá khứ (-ed) và nghĩa từ.",
+      "minimal_pairs": ["played / play", "realized / realize", "card / car"],
+      "practice_sentences": [
+        "He realized he had grabbed the wrong bag and hurried back.",
+        "She stayed calm, explained the mistake, and solved the issue.",
+        "They ordered food, enjoyed the view, and walked home."
+      ]
+    },
+    "del_final:k": {
+      "title_vi": "Lược bỏ phụ âm tắc cuối /k/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Nâng cuống lưỡi chạm ngạc mềm dứt khoát ở cuối từ để giữ âm /k/.",
+      "minimal_pairs": ["back / bat", "make / may", "like / lie", "walk / war"],
+      "practice_sentences": [
+        "Take a quick walk back to the park before dark.",
+        "Check the clock and pack your black notebook.",
+        "Speak clearly so every final stop stays distinct."
+      ]
+    },
+    "del_final:s": {
+      "title_vi": "Lược bỏ âm xát cuối /s/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Đẩy nhẹ luồng hơi xì gọn ở cuối từ cho /s/, nhất là khi đánh dấu số nhiều hoặc sở hữu cách.",
+      "minimal_pairs": ["dress / dread", "nice / night", "place / play"],
+      "practice_sentences": [
+        "This nice place serves fresh snacks at reasonable prices.",
+        "She noticed a red dress inside the suitcase.",
+        "Focus on crisp endings across plural nouns."
+      ]
+    },
+    "del_final:z": {
+      "title_vi": "Lược bỏ âm xát hữu thanh cuối /z/",
+      "functional_load": "high",
+      "articulation_tip_vi": "Duy trì hơi xát kèm rung nhẹ ở cuối từ để giữ rõ /z/ cho danh từ số nhiều và động từ.",
+      "minimal_pairs": ["ways / way", "days / day", "recognize / reckon"],
+      "practice_sentences": [
+        "They went separate ways after busy days in the city.",
+        "She always recognizes familiar voices immediately.",
+        "Clear endings help listeners follow plural ideas easily."
+      ]
+    },
+    "del_final_cluster": {
+      "title_vi": "Rút gọn cụm phụ âm cuối từ",
+      "functional_load": "high",
+      "articulation_tip_vi": "Tách chậm cụm phụ âm cuối theo hai nhịp chạm liên tiếp rồi tăng dần tốc độ để không làm rơi âm thứ hai.",
+      "minimal_pairs": ["rushed / rush", "asked / ask", "worked / work"],
+      "practice_sentences": [
+        "He rushed past the desk and asked for the next flight.",
+        "Most guests finished breakfast and left the lobby early.",
+        "She fixed the cracked screen and tested the sound."
+      ]
+    },
+    "multi_phone": {
+      "title_vi": "Sai lệch đồng thời nhiều âm vị trong từ nội dung",
+      "functional_load": "high",
+      "articulation_tip_vi": "Chia từ theo từng âm tiết, đọc chậm đúng nguyên âm mang trọng âm chính trước rồi ghép các phụ âm cuối.",
+      "minimal_pairs": ["recognize /ɹɛkəɡnaɪz/", "suitcase /sutkeɪs/", "comfortable /kʌmftɚbəl/"],
+      "practice_sentences": [
+        "Slow down on multi-syllable content words before linking them into a phrase.",
+        "Stress the primary syllable clearly while keeping unstressed syllables light.",
+        "Record the target word in isolation, then repeat it inside a short sentence."
+      ]
+    }
+  }
+}

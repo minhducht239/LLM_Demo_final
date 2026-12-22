@@ -1,0 +1,154 @@
+{
+  "metadata": {
+    "source_note": "authored by team, structure modeled on IELTS public descriptors and Cambridge/IDP examiner comment style. Uses synthetic neutral topics unrelated to test clips."
+  },
+  "anchors": [
+    {
+      "id": "anchor_b5_segmental",
+      "band": 5.0,
+      "dominant_patterns": ["del_final:t", "del_final:d", "sub:ɪ>i"],
+      "prosody_profile": "slow_halting",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 5.0,
+        "band_range_used": [4.5, 5.5],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": ["P1", "P2"], "judgement": "Sử dụng được một số đặc trưng cơ bản nhưng còn hạn chế ở độ rõ phụ âm cuối và đối lập nguyên âm.", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1", "P2"], "judgement": "Kiểm soát thiếu ổn định; lỗi lược âm cuối và căng hóa nguyên âm lặp lại theo mẫu trên từ nội dung.", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Biến thiên cao độ ở mức trung bình nhưng nhịp nói chậm làm giảm độ tự nhiên.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Khoảng dừng dài xuất hiện thường xuyên giữa cụm từ, cắt vụn mạch nói.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Nắm được ý chính nhưng người nghe thỉnh thoảng phải đoán từ khóa do mất phụ âm cuối.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": ["P2"], "judgement": "Ảnh hưởng L1 thể hiện rõ và đôi chỗ làm giảm độ rõ của từ nội dung.", "status": "assessed"}
+        ],
+        "rubric_justification": "Bài nói thể hiện các nét điển hình của Band 5: ý chính vẫn hiểu được nhưng kiểm soát âm vị không ổn định (P1, P2) cùng nhịp ngắt nghỉ kéo dài gây căng thẳng cho người nghe.",
+        "priority_patterns": [
+          {"id": "P1", "why": "Lược phụ âm cuối có độ tải chức năng cao, dễ làm mất dấu hiệu thì và lẫn nghĩa từ."},
+          {"id": "P2", "why": "Căng hóa nguyên âm ngắn ảnh hưởng trực tiếp tới cặp từ tối thiểu phổ biến."}
+        ],
+        "review_suggestions": ["market 12.40s"],
+        "feedback_vi": "Tổng thể phần phát âm đang ở mức Band 5.0 (trong khoảng gợi ý 4.5–5.5). Người nghe vẫn nắm được nội dung chính của câu trả lời, tuy nhiên độ kiểm soát âm vị chưa ổn định: các mẫu lỗi P1 và P2 lặp lại ở từ nội dung khiến một số từ khóa kém rõ. Bên cạnh đó, tốc độ nói chậm kèm nhiều khoảng dừng dài làm mạch chia cụm bị đứt quãng. Ưu tiên hàng đầu là giữ chắc phụ âm cuối theo nhóm P1 và luyện tách rõ nguyên âm ngắn–dài ở P2; đồng thời tập nối các cụm 4–5 từ ngắn để giảm ngập ngừng giữa cụm.",
+        "practice_drills": [
+          "Đọc chậm từng cụm 4–5 từ, chạm rõ âm cuối trước khi chuyển sang từ kế tiếp.",
+          "Luyện cặp tối thiểu nguyên âm ngắn–dài ở tốc độ chậm rồi ghép vào câu ngắn."
+        ]
+      }
+    },
+    {
+      "id": "anchor_b55_prosody",
+      "band": 5.5,
+      "dominant_patterns": ["multi_phone", "del_final:z"],
+      "prosody_profile": "slow_pauses",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 5.5,
+        "band_range_used": [5.0, 6.0],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": ["P1"], "judgement": "Thể hiện được một số đặc trưng của Band 6 nhưng độ ổn định chưa đủ để giữ nhịp tự nhiên.", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1"], "judgement": "Một số từ đa âm tiết còn sai nhiều âm vị cùng lúc (P1).", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Cao độ có biến thiên khá nhưng tốc độ nói chậm làm nhịp trọng âm chưa mượt.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Số lần dừng nhiều và kéo dài làm giảm độ liền mạch theo cụm nghĩa.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Phần lớn câu trả lời dễ hiểu, chỉ chững lại ở một vài từ nội dung dài.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": [], "judgement": "Có dấu ấn L1 vừa phải, tác động hạn chế lên độ dễ hiểu chung.", "status": "assessed"}
+        ],
+        "rubric_justification": "Thí sinh đạt mức trung gian Band 5.5: độ dễ hiểu tổng thể khá hơn Band 5, song khoảng dừng kéo dài và lỗi P1 ở từ nội dung dài ngăn bài nói đạt ổn định mức Band 6.",
+        "priority_patterns": [
+          {"id": "P1", "why": "Lỗi đa âm vị ở từ nội dung dài ảnh hưởng trực tiếp tới độ rõ câu trả lời."}
+        ],
+        "review_suggestions": ["garden 28.10s"],
+        "feedback_vi": "Phần phát âm đạt khoảng Band 5.5 (nằm trong khoảng gợi ý 5.0–6.0). Điểm tích cực là cao độ giọng nói có lên xuống tự nhiên và phần lớn ý tưởng đều truyền đạt được. Tuy nhiên, bài nói còn chịu ảnh hưởng bởi tốc độ chậm, nhiều khoảng dừng dài làm chia cụm chưa mượt, đồng thời xuất hiện lỗi đa âm vị P1 trên từ nội dung dài. Bạn nên ưu tiên tách âm tiết chậm cho các từ thuộc P1, nhấn rõ âm tiết chính và luyện đọc liền mạch từng cụm ý để cải thiện độ tự nhiên lên mức Band 6.",
+        "practice_drills": [
+          "Chia từ dài thành từng âm tiết, giữ đúng nguyên âm trọng âm trước khi nói cả câu.",
+          "Luyện ngắt nghỉ đúng ranh giới mệnh đề thay vì dừng giữa cụm danh từ."
+        ]
+      }
+    },
+    {
+      "id": "anchor_b6_mixed",
+      "band": 6.0,
+      "dominant_patterns": ["sub:ʌ>ɑ", "del_final_cluster"],
+      "prosody_profile": "moderate_natural",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 6.0,
+        "band_range_used": [5.5, 6.5],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": ["P1"], "judgement": "Sử dụng được phạm vi đặc trưng phát âm ở mức khá, duy trì được mạch nói tự do.", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1", "P2"], "judgement": "Kiểm soát pha trộn: nhiều đoạn rõ ràng nhưng vẫn lặp lại lỗi nguyên âm P1 và rút gọn cụm âm cuối P2.", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Biến thiên cao độ và tốc độ nói ở mức trung bình khá, không bị đều giọng.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Chia cụm nghĩa nhìn chung hợp lý, khoảng dừng nằm trong mức phổ biến.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Dễ hiểu xuyên suốt phần lớn bài nói; lỗi cục bộ chỉ làm giảm độ rõ trong khoảnh khắc ngắn.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": ["P1"], "judgement": "Còn dấu ấn L1 nhẹ nhưng không gây hiểu nhầm ý chính.", "status": "assessed"}
+        ],
+        "rubric_justification": "Khớp đặc trưng cốt lõi của Band 6: dễ hiểu nhìn chung và có biến thiên ngữ điệu, nhưng kiểm soát âm vị còn pha trộn với các mẫu lặp lại P1 và P2.",
+        "priority_patterns": [
+          {"id": "P2", "why": "Rút gọn cụm phụ âm cuối mang độ tải chức năng cao ở dạng quá khứ."},
+          {"id": "P1", "why": "Lệch nguyên âm lặp lại làm giảm độ chính xác âm học của từ khóa."}
+        ],
+        "review_suggestions": ["ticket 19.20s"],
+        "feedback_vi": "Phần phát âm đạt mức Band 6.0 (khoảng gợi ý 5.5–6.5). Điểm mạnh là bài nói dễ hiểu xuyên suốt, tốc độ vừa phải và cao độ có độ biến thiên tự nhiên. Tuy nhiên, độ kiểm soát âm vị chưa đồng đều: mẫu lỗi P1 lặp lại ở nguyên âm và mẫu P2 rút gọn cụm phụ âm cuối vẫn xuất hiện khi nói nhanh. Để tiến lên Band 6.5–7.0, bạn cần tập dứt khoát cụm phụ âm cuối theo P2 và ổn định độ mở miệng ở nguyên âm thuộc P1, đồng thời nghe lại các từ ở mục gợi ý để tự kiểm tra.",
+        "practice_drills": [
+          "Luyện đọc chậm hai nhịp cho cụm phụ âm cuối rồi ghép vào câu kể chuyện.",
+          "Tập đối chiếu cặp từ tối thiểu cho mẫu nguyên âm P1 và thu âm nghe lại."
+        ]
+      }
+    },
+    {
+      "id": "anchor_b65_fluent",
+      "band": 6.5,
+      "dominant_patterns": ["sub:ʌ>ɑ", "sub:u>ʊ"],
+      "prosody_profile": "fluent_balanced",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 6.5,
+        "band_range_used": [6.0, 7.0],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": ["P1"], "judgement": "Sử dụng khá đa dạng các đặc trưng phát âm, thể hiện tốt nhịp nói tự nhiên.", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1"], "judgement": "Kiểm soát nhìn chung tốt nhưng vẫn lặp lại một mẫu nguyên âm cụ thể (P1).", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Tốc độ nói và biến thiên cao độ tự nhiên, hỗ trợ tốt cho mạch kể chuyện.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Chia cụm mạch lạc, không có ngập ngừng kéo dài bất thường.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Dễ hiểu rõ ràng xuyên suốt bài nói, hầu như không đòi hỏi nỗ lực giải mã.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": [], "judgement": "Dấu ấn L1 nhẹ và không ảnh hưởng đáng kể tới việc hiểu.", "status": "assessed"}
+        ],
+        "rubric_justification": "Bài nói vượt trội Band 6 nhờ độ trôi chảy, chia cụm và độ dễ hiểu cao xuyên suốt, nhưng mẫu lỗi nguyên âm P1 lặp lại khiến mức kiểm soát chưa hoàn toàn ổn định ở Band 7.",
+        "priority_patterns": [
+          {"id": "P1", "why": "Mẫu thay nguyên âm lặp lại là điểm trừ rõ nhất ngăn mức kiểm soát đạt Band 7."}
+        ],
+        "review_suggestions": ["river 44.50s"],
+        "feedback_vi": "Phần phát âm đạt mức Band 6.5 (trong khoảng gợi ý 6.0–7.0). Bạn duy trì được tốc độ nói tự nhiên, chia cụm ý mạch lạc và dễ hiểu gần như toàn bộ bài nói mà không bị đều giọng. Điểm còn cần tinh chỉnh để chạm vững Band 7.0 là độ ổn định ở mẫu nguyên âm P1, vốn xuất hiện lặp lại trên các từ nội dung. Hãy tập trung luyện các cặp tối thiểu cho nhóm P1 và nghe lại từ gợi ý để nâng độ sắc nét của âm vị khi nói ở tốc độ tự nhiên.",
+        "practice_drills": [
+          "Luyện đọc chuỗi cặp tối thiểu thuộc nhóm P1, chú ý độ mở hàm và độ căng môi.",
+          "Lặp lại 3 câu luyện mẫu có chứa nhóm âm P1 ở tốc độ nói tự nhiên."
+        ]
+      }
+    },
+    {
+      "id": "anchor_b7_strong",
+      "band": 7.0,
+      "dominant_patterns": ["sub:ə>æ"],
+      "prosody_profile": "fluent_balanced",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 7.0,
+        "band_range_used": [6.5, 7.5],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": [], "judgement": "Thể hiện đầy đủ và linh hoạt các đặc trưng ngữ âm của tiếng Anh nói tự do.", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1"], "judgement": "Kiểm soát ổn định xuyên suốt; chỉ còn vài sai lệch nhỏ mang độ tải chức năng thấp (P1).", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Nhịp điệu và biến thiên cao độ tự nhiên, phục vụ rõ cho việc nhấn ý.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Chia cụm hợp lý và liền mạch trong suốt đoạn trả lời.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": [], "judgement": "Dễ hiểu hoàn toàn xuyên suốt bài nói.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": ["P1"], "judgement": "Dấu ấn L1 rất nhẹ, không gây bất kỳ trở ngại nào cho người nghe.", "status": "assessed"}
+        ],
+        "rubric_justification": "Đạt vững các tiêu chí Band 7: kiểm soát phát âm ổn định, chia cụm tự nhiên, dễ hiểu xuyên suốt và chỉ còn sai lệch nhỏ độ tải chức năng thấp ở P1.",
+        "priority_patterns": [
+          {"id": "P1", "why": "Giảm lực âm tiết không trọng âm sẽ giúp nhịp điệu tự nhiên hơn nữa hướng tới Band 7.5–8.0."}
+        ],
+        "review_suggestions": [],
+        "feedback_vi": "Phần phát âm đạt mức Band 7.0 (trong khoảng gợi ý 6.5–7.5). Bạn kiểm soát tốt hệ thống âm vị, duy trì tốc độ nói hợp lý, chia cụm mạch lạc và hoàn toàn dễ hiểu xuyên suốt câu trả lời. Hệ thống chỉ ghi nhận sai lệch nhẹ mang độ tải chức năng thấp ở P1 (âm tiết không trọng âm đọc hơi rõ). Để tiệm cận Band 7.5–8.0, bạn chỉ cần làm mềm hơn nữa các âm tiết không nhấn để tăng độ tương phản nhịp trọng âm trong câu dài.",
+        "practice_drills": [
+          "Luyện đọc câu dài nhấn mạnh từ nội dung và giảm nhẹ âm tiết không trọng âm về /ə/.",
+          "Ghi âm đoạn kể chuyện 1 phút và kiểm tra độ mượt của nhịp câu."
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "metadata": {
+    "scale": "IELTS Speaking Pronunciation (Band 1-9)",
+    "source_note": "Paraphrased by team from IELTS Speaking Band Descriptors (public version) and IELTS Key Assessment Criteria for academic research. Not verbatim copyrighted text.",
+    "indicators": [
+      "range_of_features",
+      "control",
+      "stress_rhythm_intonation",
+      "chunking",
+      "intelligibility",
+      "l1_accent_effect"
+    ]
+  },
+  "bands": {
+    "1": {
+      "band": 1,
+      "summary_vi": "Gần như không giao tiếp được bằng phát âm tiếng Anh; chỉ xuất hiện vài âm hoặc từ rời rạc khó nhận ra.",
+      "indicators": {
+        "range_of_features": "Hầu như không có đặc trưng ngữ âm tiếng Anh.",
+        "control": "Không kiểm soát được âm vị cơ bản.",
+        "stress_rhythm_intonation": "Không hình thành nhịp hay ngữ điệu tiếng Anh.",
+        "chunking": "Không có khả năng chia cụm lời nói.",
+        "intelligibility": "Người nghe hầu như không hiểu được.",
+        "l1_accent_effect": "Ảnh hưởng L1 chi phối hoàn toàn."
+      }
+    },
+    "2": {
+      "band": 2,
+      "summary_vi": "Chỉ nhận ra được rất ít từ quen thuộc; phát âm gây cản trở nặng nề cho việc hiểu.",
+      "indicators": {
+        "range_of_features": "Rất hạn chế, chỉ đúng ở vài từ quen thuộc đơn lẻ.",
+        "control": "Sai lệch âm vị liên tục.",
+        "stress_rhythm_intonation": "Không duy trì được trọng âm từ hay ngữ điệu câu.",
+        "chunking": "Nói đứt quãng từng từ đơn lẻ.",
+        "intelligibility": "Phần lớn lời nói không hiểu được.",
+        "l1_accent_effect": "Ảnh hưởng L1 gây mất khả năng hiểu trên diện rộng."
+      }
+    },
+    "3": {
+      "band": 3,
+      "summary_vi": "Có thể nhận ra một số đặc trưng cơ bản nhưng lỗi âm vị và nhịp dày đặc gây khó hiểu thường xuyên.",
+      "indicators": {
+        "range_of_features": "Sử dụng rất ít đặc trưng ngữ âm tiếng Anh.",
+        "control": "Kiểm soát kém; lỗi thay âm và lược âm xuất hiện dày đặc.",
+        "stress_rhythm_intonation": "Trọng âm và ngữ điệu thường xuyên sai hoặc đều giọng.",
+        "chunking": "Ngắt nghỉ rời rạc, phá vỡ cấu trúc cụm nghĩa.",
+        "intelligibility": "Người nghe phải cố gắng rất nhiều và vẫn thường xuyên không hiểu.",
+        "l1_accent_effect": "Ảnh hưởng L1 rõ rệt và liên tục làm gián đoạn hiểu nghĩa."
+      }
+    },
+    "4": {
+      "band": 4,
+      "summary_vi": "Sử dụng phạm vi hạn chế các đặc trưng phát âm; kiểm soát không ổn định khiến người nghe thường xuyên gặp khó khăn.",
+      "indicators": {
+        "range_of_features": "Phạm vi đặc trưng ngữ âm còn hẹp.",
+        "control": "Kiểm soát thiếu nhất quán; hay sai nguyên âm tương phản và lược phụ âm cuối.",
+        "stress_rhythm_intonation": "Có nỗ lực tạo trọng âm/ngữ điệu nhưng chưa duy trì được qua câu dài.",
+        "chunking": "Nhịp nói không đều, thường dừng giữa cụm từ.",
+        "intelligibility": "Đọc sai từng từ lặp lại gây khó hiểu đáng kể cho người nghe.",
+        "l1_accent_effect": "Ảnh hưởng L1 thường xuyên làm giảm độ rõ của từ nội dung."
+      }
+    },
+    "5": {
+      "band": 5,
+      "summary_vi": "Thể hiện đủ đặc trưng của Band 4 và một phần Band 6; có thể hiểu được ở mức chung nhưng lỗi lặp lại gây căng thẳng cho người nghe.",
+      "indicators": {
+        "range_of_features": "Có sử dụng một số đặc trưng tích cực nhưng chưa đa dạng.",
+        "control": "Kiểm soát không ổn định; lỗi lặp lại theo mẫu ở các từ nội dung hoặc âm cuối.",
+        "stress_rhythm_intonation": "Nhịp điệu và cao độ đôi lúc tự nhiên nhưng dễ đều giọng hoặc ngập ngừng dài khi nói tự do.",
+        "chunking": "Đôi khi ngắt nghỉ hợp lý nhưng vẫn bị cắt vụn khi tìm từ.",
+        "intelligibility": "Nhìn chung vẫn nắm được ý chính nhưng người nghe thỉnh thoảng gặp khó khăn ở từ khóa.",
+        "l1_accent_effect": "Ảnh hưởng L1 rõ và thỉnh thoảng làm mờ nghĩa từ."
+      }
+    },
+    "6": {
+      "band": 6,
+      "summary_vi": "Sử dụng đa dạng đặc trưng phát âm với mức kiểm soát pha trộn; nhìn chung dễ hiểu dù thỉnh thoảng phát âm sai một số từ hoặc âm.",
+      "indicators": {
+        "range_of_features": "Sử dụng được một loạt đặc trưng ngữ âm ở mức khá.",
+        "control": "Kiểm soát không đồng đều (lúc chính xác, lúc rơi lỗi theo mẫu khi nói nhanh).",
+        "stress_rhythm_intonation": "Có biểu hiện rõ về trọng âm, nhịp điệu và biến thiên ngữ điệu nhưng chưa duy trì đều suốt bài.",
+        "chunking": "Chia cụm nghĩa tương đối hợp lý; đôi chỗ còn ngập ngừng làm đứt nhịp.",
+        "intelligibility": "Nói chung dễ hiểu suốt bài; sai sót lẻ tẻ chỉ làm giảm độ rõ trong chốc lát.",
+        "l1_accent_effect": "Có dấu ấn L1 nhưng hiếm khi cản trở việc hiểu ý chính."
+      }
+    },
+    "7": {
+      "band": 7,
+      "summary_vi": "Giữ toàn bộ điểm mạnh của Band 6 và thể hiện nhiều nét ổn định của Band 8; kiểm soát tốt, chỉ còn sai lệch nhỏ rải rác.",
+      "indicators": {
+        "range_of_features": "Sử dụng đa dạng các đặc trưng phát âm một cách linh hoạt.",
+        "control": "Kiểm soát nhìn chung ổn định xuyên suốt bài nói; chỉ có vài sai lệch nhỏ không hệ thống.",
+        "stress_rhythm_intonation": "Duy trì tốt nhịp điệu trọng âm và ngữ điệu tự nhiên để nhấn ý.",
+        "chunking": "Chia cụm mạch lạc, ngắt nghỉ tự nhiên theo cấu trúc ý.",
+        "intelligibility": "Dễ hiểu xuyên suốt bài nói, hầu như không đòi hỏi nỗ lực giải mã từ người nghe.",
+        "l1_accent_effect": "Ảnh hưởng L1 rất nhẹ và hầu như không tác động đến độ dễ hiểu."
+      }
+    },
+    "8": {
+      "band": 8,
+      "summary_vi": "Sử dụng linh hoạt và ổn định đầy đủ các đặc trưng phát âm; rất dễ hiểu xuyên suốt bài nói.",
+      "indicators": {
+        "range_of_features": "Đa dạng đặc trưng ngữ âm, dùng tự nhiên để truyền đạt sắc thái.",
+        "control": "Kiểm soát bền vững, chỉ có rất ít lỗi trượt âm thoáng qua.",
+        "stress_rhythm_intonation": "Nhịp điệu, trọng âm và ngữ điệu uyển chuyển, phục vụ trực tiếp cho mạch lập luận.",
+        "chunking": "Chia cụm hoàn toàn tự nhiên theo đơn vị thông tin.",
+        "intelligibility": "Dễ hiểu hoàn toàn từ đầu đến cuối.",
+        "l1_accent_effect": "Dấu ấn L1 hầu như không gây ảnh hưởng nào tới khả năng hiểu."
+      }
+    },
+    "9": {
+      "band": 9,
+      "summary_vi": "Làm chủ hoàn toàn mọi đặc trưng phát âm ở mức tinh tế và tự nhiên tuyệt đối.",
+      "indicators": {
+        "range_of_features": "Đầy đủ mọi đặc trưng ngữ âm ở mức thành thạo cao nhất.",
+        "control": "Chính xác, ổn định và linh hoạt xuyên suốt.",
+        "stress_rhythm_intonation": "Dùng trọng âm và ngữ điệu chính xác để diễn đạt tinh tế mọi sắc thái nghĩa.",
+        "chunking": "Chia cụm và nối âm hoàn toàn tự nhiên như người dùng thành thạo.",
+        "intelligibility": "Dễ hiểu tuyệt đối không cần nỗ lực.",
+        "l1_accent_effect": "Không có tác động cản trở nào từ L1."
+      }
+    }
+  }
+}

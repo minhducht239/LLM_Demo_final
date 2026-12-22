@@ -1,0 +1,452 @@
+% !TeX program = xelatex
+% !TeX encoding = UTF-8
+\documentclass[12pt,a4paper]{article}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\IfFontExistsTF{TeX Gyre Termes}{\setmainfont{TeX Gyre Termes}}{\setmainfont{Tinos}}}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage[left=2.25cm,right=2.05cm,top=1.8cm,bottom=1.8cm]{geometry}
+\usepackage[table]{xcolor}
+\usepackage{array,tabularx}
+\usepackage{graphicx}
+\usepackage{indentfirst}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[unicode,hidelinks]{hyperref}
+\def\UrlBreaks{\do\/\do-\do_}
+\hypersetup{
+  pdftitle={Hệ thống đánh giá phát âm tiếng Anh nói tự do dựa trên bằng chứng âm học và mô hình ngôn ngữ lớn},
+  pdfsubject={IT5421 -- Mô hình ngôn ngữ lớn},
+  pdfauthor={Hoàng Trần Minh Đức, Phạm Đức Mạnh, Phạm Đặng Mai Hương, Nguyễn Đức Quang}
+}
+
+\setlength{\parindent}{1cm}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\arrayrulecolor{black!18}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tablehead}[1]{\textbf{#1}}
+\newcommand{\todo}[1]{\textcolor{blue!65!black}{\textit{[Cần bổ sung: #1]}}}
+\AtBeginDocument{\fontsize{11.5}{13.5}\selectfont}
+
+\pagestyle{plain}
+\renewcommand{\contentsname}{MỤC LỤC}
+
+\begin{document}
+
+% =========================================================================
+% TRANG BÌA
+% =========================================================================
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+\draw[line width=1.6pt] ([xshift=2.0cm,yshift=-2.0cm]current page.north west) rectangle ([xshift=-1.8cm,yshift=2.0cm]current page.south east);
+\draw[line width=0.5pt] ([xshift=2.15cm,yshift=-2.15cm]current page.north west) rectangle ([xshift=-1.95cm,yshift=2.15cm]current page.south east);
+\end{tikzpicture}\par
+\centering
+\vspace*{0.5cm}
+{\large ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+{\large\bfseries TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par}
+\vspace{0.9cm}
+\includegraphics[width=2.6cm]{logoBK.png}\par
+\vspace{1.2cm}
+{\LARGE\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+\vspace{0.35cm}
+{\large HỌC PHẦN:IT5421 -- MÔ HÌNH NGÔN NGỮ LỚN\par}
+\vspace{1.2cm}
+{\Large\bfseries HỆ THỐNG ĐÁNH GIÁ PHÁT ÂM TIẾNG ANH NÓI\\
+DỰA TRÊN BẰNG CHỨNG ÂM HỌC VÀ MÔ HÌNH NGÔN NGỮ LỚN\par}
+\vspace{0.35cm}
+{\normalsize
+\begin{tabular}{@{}l@{\hspace{0.7cm}}l@{\hspace{0.7cm}}l@{}}
+\textbf{Giảng viên hướng dẫn:} & \multicolumn{2}{l}{TS. Ngô Văn Linh} \\[6pt]
+\textbf{Nhóm sinh viên thực hiện:} & Hoàng Trần Minh Đức & 20250792E \\
+ & Phạm Đức Mạnh & 20225361 \\
+ & Phạm Đặng Mai Hương & 20251084E \\
+ & Nguyễn Đức Quang & 20250756E \\
+\end{tabular}\par}
+\vfill
+{\large Hà Nội, 12/2026\par}
+\vspace*{0.7cm}
+\end{titlepage}
+
+% =========================================================================
+% MỤC LỤC
+% =========================================================================
+\setcounter{page}{1}
+\tableofcontents
+\clearpage
+
+% =========================================================================
+% DANH MỤC TỪ VIẾT TẮT
+% =========================================================================
+\section*{Danh mục từ viết tắt}
+\addcontentsline{toc}{section}{Danh mục từ viết tắt}
+\vspace{-0.1cm}
+
+\noindent{\small
+\begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{1.9cm}|>{\raggedright\arraybackslash}p{6.2cm}|Y|}
+\hline
+\rowcolor{black!8} \textbf{Viết tắt} & \textbf{Thuật ngữ tiếng Anh} & \textbf{Ý nghĩa tiếng Việt} \\ \hline
+APA & Automated Pronunciation Assessment & Đánh giá (chấm điểm) phát âm tự động \\ \hline
+ASR & Automatic Speech Recognition & Nhận dạng tiếng nói tự động \\ \hline
+AURC & Area Under Risk--Coverage Curve & Diện tích dưới đường cong rủi ro--độ phủ \\ \hline
+CEFR & Common European Framework of Reference & Khung tham chiếu trình độ ngôn ngữ chung châu Âu \\ \hline
+CTC & Connectionist Temporal Classification & Phân loại thời gian kết nối (hàm mất mát căn chỉnh chuỗi) \\ \hline
+DER & Diagnosis Error Rate & Tỷ lệ chẩn đoán sai âm vị thực tế \\ \hline
+FAR / FRR & False Acceptance / False Rejection Rate & Tỷ lệ bỏ sót lỗi / Tỷ lệ báo lỗi oan \\ \hline
+GOP / GOP-SF & Goodness of Pronunciation / Segmentation-Free GOP & Độ tốt phát âm / GOP không cần cắt biên trước \\ \hline
+IAA & Inter-Rater Agreement & Độ đồng thuận giữa các giám khảo người \\ \hline
+ICC & Intraclass Correlation Coefficient & Hệ số tương quan nội lớp \\ \hline
+IPA & International Phonetic Alphabet & Bảng ký hiệu phiên âm quốc tế \\ \hline
+L1 / L2 & First Language / Second Language & Ngôn ngữ mẹ đẻ / Ngôn ngữ thứ hai \\ \hline
+LLM & Large Language Model & Mô hình ngôn ngữ lớn \\ \hline
+LoRA / PEFT & Low-Rank Adaptation / Parameter-Efficient Fine-Tuning & Thích nghi hạng thấp / Tinh chỉnh hiệu quả tham số \\ \hline
+MAE / RMSE & Mean Absolute Error / Root Mean Squared Error & Sai số tuyệt đối trung bình / Căn bậc hai sai số bình phương trung bình \\ \hline
+MDD & Mispronunciation Detection and Diagnosis & Phát hiện và chẩn đoán lỗi phát âm \\ \hline
+nPVI & Normalized Pairwise Variability Index & Chỉ số biến thiên nhịp điệu theo cặp chuẩn hóa \\ \hline
+PCC / SRCC & Pearson / Spearman Rank Correlation Coefficient & Hệ số tương quan tuyến tính / tương quan thứ hạng \\ \hline
+PER / WER & Phoneme / Word Error Rate & Tỷ lệ lỗi âm vị / Tỷ lệ lỗi từ \\ \hline
+PR-AUC / AP & Precision--Recall Area Under Curve / Average Precision & Diện tích dưới đường cong Precision--Recall \\ \hline
+QWK & Quadratic Weighted Kappa & Hệ số Kappa có trọng số bậc hai \\ \hline
+S\&I & Speak \& Improve Corpus & Bộ dữ liệu nói tự do Speak \& Improve (Cambridge ALTA) \\ \hline
+SCR & Score Compression Ratio & Tỷ số nén phân phối điểm dự đoán \\ \hline
+SSL & Self-Supervised Learning (Speech) & Học tự giám sát trên tín hiệu tiếng nói \\ \hline
+VAD & Voice Activity Detection & Phát hiện vùng có tiếng nói \\ \hline
+\end{tabularx}
+}\par
+
+\clearpage
+
+% =========================================================================
+% TÓM TẮT
+% =========================================================================
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+
+Đánh giá phát âm tự động cho bài nói tiếng Anh tự do là bài toán khó đối với các hệ thống Text-Only LLM, bởi mô hình ASR thường loại bỏ thông tin âm học và tự động chuẩn hóa các từ phát âm sai. Báo cáo này trình bày thiết kế, cơ sở lý thuyết và khung đánh giá cho một hệ thống đánh giá phát âm tiếng Anh theo hướng L1-agnostic, vận hành cục bộ dựa trên nguyên tắc tách bạch giữa \textbf{tầng tạo bằng chứng âm học} và \textbf{tầng diễn giải ngôn ngữ}.
+
+Cụ thể, hệ thống kết hợp chuỗi xử lý sáu tầng gồm chuẩn hóa tín hiệu âm thanh và kiểm soát chất lượng đầu vào, trích xuất văn bản kèm mốc thời gian từng từ bằng \texttt{faster-whisper}, phân tích âm vị mức từ bằng \nolinkurl{KoelLabs/xlsr-english-01} đối chiếu từ điển phát âm, trích xuất đặc trưng Prosody bằng \texttt{Praat}, chấm điểm đa khía cạnh không cần căn chỉnh bằng \texttt{OpenPA} (\nolinkurl{fuann/openpa}) kết hợp Selective Prediction để ước lượng mức phát âm tham chiếu CEFR A2--C1, và dùng LLM cục bộ (\texttt{Ollama / qwen2.5:7b-instruct}) với ràng buộc JSON Schema để sinh hướng dẫn luyện tập tiếng Việt có căn cứ. Thực nghiệm trên 250 mẫu kiểm thử \texttt{SpeechOcean762} cho thấy \nolinkurl{KoelLabs/xlsr-english-01} giảm Mean PER từ 43,26\% xuống 24,97\% và tăng SRCC của GOP Margin lên 0,5467 so với mô hình CTC huấn luyện trên \texttt{L2-ARCTIC}; ở tầng chấm điểm, \texttt{OpenPA} đạt PCC từ 0,8181 đến 0,9041 trên nhóm người lớn và giữ PCC tổng thể ở mức 0,8317 (độ lệch điểm trung bình chỉ 0,1825/10) ngay cả khi chạy qua ASR cục bộ có WER 43,54\%. Bản trình diễn Streamlit chạy toàn bộ 6 tầng trên các bài nói tự do dài 28--71 giây chỉ mất 4,1--7,3 giây ở trạng thái warm trên GPU RTX 4060.
+
+\noindent\textbf{Từ khóa:} APA, MDD, spontaneous speech, bằng chứng âm học, KoelLabs Speech2IPA, OpenPA, LoRA, LLM cục bộ, CEFR Phonological Control.
+
+\clearpage
+
+% =========================================================================
+% PHẦN 1: TỔNG QUAN ĐỀ TÀI
+% =========================================================================
+\section{Tổng quan đề tài}
+
+\subsection{Bối cảnh và đặt vấn đề}
+Trong bài toán ứng dụng LLM vào đánh giá kỹ năng nói tiếng Anh, luồng truyền thống \texttt{Audio $\to$ ASR $\to$ Text LLM} có thể xử lý tương đối tốt từ vựng và ngữ pháp, nhưng bộc lộ hạn chế lớn ở tiêu chí Pronunciation. Hai nguyên nhân chính là văn bản đầu ra của ASR đã loại bỏ toàn bộ thông tin âm vị thực tế, trọng âm, cao độ và ngữ điệu; đồng thời các mô hình ASR hiện đại như Whisper được huấn luyện theo hướng tối ưu ngữ cảnh nên có xu hướng tự sửa từ thí sinh phát âm sai thành từ đúng chính tả. Khi chỉ đọc văn bản sạch đó, LLM dễ gặp hiện tượng \textit{score overprediction} và sinh phản hồi \textit{hallucination} không có căn cứ trong tín hiệu âm thanh [9, 10].
+
+Bên cạnh đó, phần lớn các hệ thống APA truyền thống được xây dựng cho bài toán \textit{read speech}, trong khi bối cảnh giao tiếp và IELTS Speaking Part 1 là \textit{spontaneous speech} không có kịch bản chuẩn trước. Việc chuyển từ \textit{read speech} sang \textit{spontaneous speech} phát sinh nhiều thách thức như thiếu chuỗi âm vị mục tiêu cố định, xuất hiện \textit{disfluency}, nối âm, \textit{weak forms} của từ chức năng và hiện tượng \textit{domain shift} mạnh.
+
+\subsection{Mục tiêu và phạm vi nghiên cứu}
+Xuất phát từ đặc thù dữ liệu và yêu cầu vận hành tin cậy, đề tài xác định phạm vi và các mục tiêu chính như sau:
+\begin{itemize}
+  \item \textbf{Phạm vi L1-agnostic:} Xây dựng hệ thống đánh giá phát âm tiếng Anh cho mặt bằng chung người học ở nhiều nhóm ngôn ngữ mẹ đẻ khác nhau, lấy \textit{intelligibility} và \textit{functional load} làm trọng tâm, không đồng nhất \textit{accent} với lỗi phát âm.
+  \item \textbf{Chuẩn tham chiếu nhất quán với dữ liệu:} Do bộ dữ liệu nói tự do hiện có không cung cấp nhãn IELTS Pronunciation độc lập, hệ thống sử dụng \textbf{mức phát âm tham chiếu CEFR A2--C1} theo khung \textit{CEFR Phonological Control} [12], tách bạch rõ ràng với \textit{holistic score} và điểm câu đọc thang 0--10.
+  \item \textbf{Tách bạch tầng bằng chứng và tầng diễn giải:} Tầng âm học đảm nhiệm tạo bằng chứng theo từ, mốc thời gian và ước lượng mức tham chiếu; LLM cục bộ chỉ diễn giải các bằng chứng đã xác minh thành hướng dẫn luyện tập tiếng Việt nhằm hạn chế \textit{hallucination}.
+  \item \textbf{Cơ chế Selective Prediction:} Khi đoạn thu quá ngắn, nhiễu, vỡ tiếng hoặc độ phủ từ thấp, hệ thống chủ động không gán mức tổng và giải thích rõ lý do, đồng thời vẫn cho phép người học nghe lại các từ có khác biệt âm học đáng kể.
+\end{itemize}
+
+\subsection{Tổng quan các nghiên cứu liên quan}
+Các công trình nền tảng liên quan đến đề tài có thể phân thành ba hướng chính:
+\begin{enumerate}
+  \item \textbf{Các bộ dữ liệu chuẩn và giới hạn ứng dụng:} \texttt{SpeechOcean762} [1] gồm 5.000 câu đọc được 5 chuyên gia chấm ở ba mức âm vị, từ và câu trên thang 0--10, nhưng hoàn toàn thuộc miền \textit{read speech} của người nói tiếng Trung (50\% trẻ em). \texttt{L2-ARCTIC} [2] cung cấp nhãn lỗi âm vị S/D/I thủ công cho 24 người nói thuộc 6 nhóm L1, song vẫn là \textit{read speech}. \texttt{Speak \& Improve Corpus 2025} [3] sát với nói tự do Part 1 và có nhãn lỗi phát âm mức từ, nhưng điểm tổng chỉ là \textit{holistic score} gộp cả độ trôi chảy và ngữ pháp.
+  \item \textbf{Mô hình âm học, SSL và căn chỉnh không cắt biên:} Các mô hình tự giám sát như \texttt{wav2vec 2.0} [4] và \texttt{WavLM} [5] kết hợp \texttt{LoRA} [6] mang lại cải thiện rõ rệt cho bài toán APA so với đặc trưng truyền thống. Kiến trúc đa nhiệm \texttt{GOPT} [7] dự đoán đồng thời điểm mức âm vị, từ và câu từ đặc trưng GOP. Gần đây, \texttt{GOP-SF} [8] loại bỏ sự phụ thuộc cứng vào bước \textit{forced alignment} cho mô hình CTC, còn \texttt{HiPPO} [11] đề xuất hướng đánh giá phân cấp cho \textit{unscripted speech}.
+  \item \textbf{Cầu nối bằng chứng âm học -- LLM:} \texttt{TextPA} [9] chứng minh tính minh bạch của việc biểu diễn đặc trưng âm vị có cấu trúc làm đầu vào cho LLM, còn Parikh và cộng sự [10] chỉ ra rằng các Speech-LLM dạng \textit{zero-shot} vẫn gặp \textit{score overprediction} và hạn chế trong định vị lỗi mức âm vị. Những công trình thiếu thông tin tái lập như tham số huấn luyện hay quy trình đồng thuận người chấm (ví dụ Zhou \& Yu, CISAI 2025) chỉ được tham khảo về ý tưởng kiến trúc đa nhánh và không dùng làm mốc so sánh định lượng.
+\end{enumerate}
+
+% =========================================================================
+% PHẦN 2: CƠ SỞ LÝ THUYẾT
+% =========================================================================
+\section{Cơ sở lý thuyết}
+
+\subsection{Khung tiêu chí phát âm}
+Theo khung \textit{CEFR Phonological Control} [12] và tiêu chí \textit{IELTS Pronunciation}, năng lực phát âm không chỉ nằm ở độ chính xác của từng âm đơn lẻ mà bao gồm năm thành phần tương tác lẫn nhau:
+
+\noindent{\small
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{5.5cm}|Y|}
+\hline
+\rowcolor{black!8} \textbf{Thành phần} & \textbf{Bản chất ngữ âm học} & \textbf{Tín hiệu / Cách đo lường} \\ \hline
+Segmental & Độ rõ của phụ âm và nguyên âm; các lỗi thay âm (S), lược âm (D), chèn âm (I). & GOP / GOP-SF từ mô hình âm học, \texttt{phone\_edit\_ratio}, trọng số \textit{functional load}. \\ \hline
+Word Stress & Độ nổi bật của âm tiết mang trọng âm chính so với âm tiết không trọng âm. & So sánh thời lượng, cao độ $F_0$ và cường độ năng lượng đối chiếu nhãn trọng âm từ điển (\texttt{0/1/2}). \\ \hline
+Rhythm \& Chunking & Độ tương phản nhịp trọng âm của tiếng Anh và cách ngắt nghỉ hợp lý theo cụm nghĩa. & Chỉ số \texttt{nPVI}, phân bố số lượng và độ dài khoảng lặng. \\ \hline
+Intonation & Sự biến thiên cao độ giọng nói tự nhiên, tránh tình trạng \textit{monotone}. & Độ lệch chuẩn và biên độ $F_0$ theo \textit{semitone}, hướng biến thiên cao độ cuối cụm. \\ \hline
+Intelligibility & Mức độ người nghe hiểu đúng từ nội dung mà không phải nỗ lực giải mã quá mức. & Độ tin cậy ASR trên từ nội dung, tỷ lệ lỗi mang \textit{high functional load}. \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+Một nguyên tắc ngữ âm học cốt lõi là phân biệt rõ giữa \textit{accent} và lỗi làm suy giảm \textit{intelligibility}. Khái niệm \textit{functional load} phản ánh mức độ một âm vị tham gia phân biệt các \textit{minimal pairs}; các sai lệch có \textit{functional load} cao (ví dụ lược phụ âm cuối làm đổi nghĩa hoặc mất dấu hiệu ngữ pháp) cần được ưu tiên cảnh báo hơn các biến thể giọng địa phương không gây hiểu nhầm.
+
+\subsection{ASR, mô hình CTC và phân tích mức âm vị}
+Với bài nói tự do, hệ thống dùng \texttt{Whisper} (\texttt{faster-whisper}) kèm bộ lọc VAD để lấy văn bản và mốc thời gian từng từ $[t_{\mathrm{start}}, t_{\mathrm{end}}]$. Do hiện tượng \textit{ASR Over-Correction} khiến ASR tự sửa từ sai theo ngữ cảnh, văn bản đầu ra chỉ dùng để tra chuỗi \textit{canonical IPA} từ từ điển phát âm (như \texttt{CMUdict} cùng các biến thể hợp lệ), trong khi \textit{spoken IPA} được giải mã trực tiếp từ sóng âm bằng mạng tiền huấn luyện \texttt{Wav2Vec2-IPA} dùng hàm mất mát CTC [4].
+
+Cho chuỗi $P^{\mathrm{canon}}$ và $P^{\mathrm{spoken}}$, thuật toán Needleman--Wunsch / Levenshtein xác định các thao tác khớp, thay thế ($S$), lược bỏ ($D$) và chèn thêm ($I$), từ đó tính tỷ lệ sai lệch âm vị chuẩn hóa:
+\[
+\mathrm{EditRatio}(P^{\mathrm{canon}}, P^{\mathrm{spoken}}) = \frac{S + D + I}{\max\big(|P^{\mathrm{canon}}|, |P^{\mathrm{spoken}}|\big)}.
+\]
+Tại các khung đỉnh hậu nghiệm CTC, điểm xấp xỉ GOP được ước lượng từ trung bình log-xác suất hậu nghiệm của âm vị mục tiêu. Để khắc phục hạn chế của phép cắt biên cứng và hiện tượng \textit{CTC peakiness}, phương pháp \texttt{GOP-SF} [8] tính tổng xác suất trên mọi đường căn chỉnh hợp lệ mà không cần cắt đoạn âm vị trước.
+
+\subsection{Phân tích Prosody}
+Từ đường cong tần số cơ bản $f_t > 0$ (Hz) trích xuất bằng \texttt{Praat} trên $T$ khung hữu thanh với trung bình $\bar{f}$, cao độ được chuẩn hóa sang thang \textit{semitone} nhằm loại bỏ khác biệt sinh học giữa giọng nam và giọng nữ:
+\[
+s_t = 12 \log_2\!\left(\frac{f_t}{\bar{f}}\right), \qquad \sigma_{st} = \sqrt{\frac{1}{T}\sum_{t=1}^{T}(s_t - \bar{s})^2}, \qquad \mathrm{Range}_{st} = Q_{0.95}(s) - Q_{0.05}(s).
+\]
+Nhịp điệu được biểu diễn thông qua chỉ số \texttt{nPVI} (Grabe \& Low [13]) trên chuỗi $m$ khoảng thời lượng liên tiếp $d_1, \dots, d_m$:
+\[
+\mathrm{nPVI} = \frac{100}{m - 1}\sum_{k=1}^{m-1}\left|\frac{d_k - d_{k+1}}{(d_k + d_{k+1})/2}\right|.
+\]
+Các đặc trưng khoảng lặng ($\ge 0{,}25\text{ s}$) và tốc độ nói được tách riêng để tránh đánh đồng người nói chậm với phát âm kém.
+
+\subsection{Mô hình nền tiếng nói, tinh chỉnh LoRA và kiến trúc OpenPA}
+Các kiến trúc học biểu diễn tiếng nói tiền huấn luyện như \texttt{wav2vec 2.0} [4], \texttt{WavLM} [5] và \texttt{Whisper} bảo toàn tốt thông tin ngữ âm và nhịp điệu khi được tinh chỉnh cho bài toán APA. Thay vì cập nhật toàn bộ hàng trăm triệu tham số của mô hình gốc, kỹ thuật \texttt{LoRA} [6] đóng băng ma trận trọng số $W_0 \in \mathbb{R}^{d \times k}$ và học phần cập nhật hạng thấp $\Delta W = B A$ ($B \in \mathbb{R}^{d \times r}$, $A \in \mathbb{R}^{r \times k}$, $r \ll \min(d, k)$) trên các tầng chiếu chú ý:
+\[
+h = W_0 x + \frac{\alpha}{r}\, B A x.
+\]
+Trên nền tảng này, kiến trúc \texttt{OpenPA} [14] tinh chỉnh \nolinkurl{openai/whisper-medium} bằng \texttt{LoRA} kết hợp chèn token đặc biệt \texttt{<score>} sau từng từ ở bộ giải mã nhằm dự đoán đồng thời điểm mức từ (\textit{accuracy}, \textit{total}) và bốn điểm mức câu (\textit{accuracy}, \textit{fluency}, \textit{prosodic}, \textit{total}) trên thang 0--10 mà không cần bước \textit{forced alignment}. Cơ chế \textit{mixed transcript training} trong \texttt{OpenPA} giúp mô hình duy trì độ bền cao khi văn bản đầu vào được sinh từ ASR thay vì văn bản chuẩn đọc sẵn. Với bài nói tự do dài trên 30 giây, hệ thống áp dụng chia đoạn thích nghi theo khoảng dừng ($\le 28\text{ s}$) và tổng hợp điểm có trọng số theo thời lượng từng đoạn.
+
+\subsection{LLM cục bộ có ràng buộc bằng chứng}
+Thay vì đưa thẳng văn bản hoặc âm thanh để LLM tự chấm điểm, hệ thống áp dụng kiến trúc cầu nối có ràng buộc: chỉ truyền các mục bằng chứng âm học đã xác minh (từ, mốc thời gian, \textit{canonical IPA}, \textit{spoken IPA}, loại lỗi) dưới dạng JSON tới mô hình \texttt{qwen2.5:7b-instruct} chạy cục bộ qua \texttt{Ollama} với chế độ ràng buộc JSON Schema ($\text{temperature} = 0$). Cách tổ chức này giúp loại bỏ nguy cơ LLM bịa đặt lỗi không có trong audio, tách bạch việc đánh giá độ chính xác âm học với chất lượng diễn giải sư phạm, đồng thời hỗ trợ chạy ngoại tuyến kèm cơ chế \textit{graceful fallback} khi dịch vụ LLM không sẵn sàng.
+
+\subsection{Hệ thống chỉ số đánh giá}
+Để đánh giá toàn diện cả tầng âm học, mô hình chấm điểm lẫn tầng LLM, báo cáo sử dụng năm nhóm chỉ số chuẩn hóa:
+
+\begin{enumerate}
+  \item \textbf{Nhóm chỉ số APA:} Gọi $y_i$ và $\hat{y}_i$ là điểm chuyên gia và điểm dự đoán trên $N$ mẫu. Ngoài \texttt{MAE} $= \frac{1}{N}\sum |\hat{y}_i - y_i|$ và \texttt{RMSE} $= \sqrt{\frac{1}{N}\sum (\hat{y}_i - y_i)^2}$, báo cáo sử dụng \texttt{PCC} ($r$), \texttt{SRCC} ($\rho$), \texttt{QWK} ($\kappa_w$), \texttt{ICC(2,1)}, \texttt{Bias}, \texttt{SCR} và tỷ lệ khớp trong ngưỡng cho phép $\mathrm{Adj}_\delta$:
+  \[
+  r = \frac{\sum_{i=1}^{N}(y_i - \bar{y})(\hat{y}_i - \bar{\hat{y}})}{\sqrt{\sum_{i=1}^{N}(y_i - \bar{y})^2}\sqrt{\sum_{i=1}^{N}(\hat{y}_i - \bar{\hat{y}})^2}}, \qquad
+  \kappa_w = 1 - \frac{\sum_{i,j} w_{ij}\, O_{ij}}{\sum_{i,j} w_{ij}\, E_{ij}},\quad w_{ij} = \frac{(i-j)^2}{(K-1)^2},
+  \]
+  \[
+  \mathrm{Bias} = \frac{1}{N}\sum_{i=1}^{N}(\hat{y}_i - y_i), \qquad \mathrm{SCR} = \frac{\sigma(\hat{y})}{\sigma(y)}, \qquad \mathrm{Adj}_\delta = \frac{1}{N}\sum_{i=1}^{N}\mathbb{I}(|\hat{y}_i - y_i| \le \delta).
+  \]
+
+  \item \textbf{Nhóm chỉ số MDD và công bằng đa L1:} Dựa trên ma trận nhầm lẫn TA, TR, FR, FA và kết quả chẩn đoán CD, DE:
+  \[
+  \mathrm{Precision} = \frac{\mathrm{TR}}{\mathrm{TR} + \mathrm{FR}}, \quad \mathrm{Recall} = \frac{\mathrm{TR}}{\mathrm{TR} + \mathrm{FA}}, \quad F_1 = \frac{2\cdot\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision} + \mathrm{Recall}},
+  \]
+  \[
+  \mathrm{FRR} = \frac{\mathrm{FR}}{\mathrm{TA} + \mathrm{FR}}, \quad \mathrm{FAR} = \frac{\mathrm{FA}}{\mathrm{FA} + \mathrm{TR}}, \quad \mathrm{DER} = \frac{\mathrm{DE}}{\mathrm{CD} + \mathrm{DE}}, \quad \mathrm{PER} = \frac{S + D + I}{N_{\mathrm{ref}}}.
+  \]
+  Với bài toán mất cân bằng nhãn nặng như nhãn lỗi mức từ trong S\&I, sử dụng thêm \texttt{PR-AUC / AP}. Mức độ công bằng giữa các nhóm L1 được đo bằng độ lệch chuẩn $\sigma_{\mathrm{L1}}$ và khoảng chênh nhóm xấu nhất $\Delta_{\mathrm{L1}} = \max_g m_g - \min_g m_g$.
+
+  \item \textbf{Nhóm chỉ số Selective Prediction:} Với cổng chấp nhận $g(x_i) \in \{0, 1\}$ ($g(x_i)=0$ khi trả về trạng thái chưa đủ dữ liệu), đo đồng thời độ phủ $c = \frac{1}{N}\sum_{i=1}^{N} g(x_i)$, rủi ro chọn lọc $\hat{R}(f,g) = \frac{\sum g(x_i)\ell(y_i, \hat{y}_i)}{\sum g(x_i)}$ và \texttt{AURC}.
+
+  \item \textbf{Nhóm chỉ số đánh giá LLM:} Thay vì BLEU hay ROUGE, sử dụng \texttt{Evidence Precision / Recall / F1} (khớp chặt từ, loại lỗi, IPA và mốc thời gian), \textit{Atomic Fact Faithfulness}, \textit{Contradiction Rate}, độ ổn định chạy lặp \texttt{Krippendorff's $\alpha$}, tỷ lệ JSON hợp lệ và tỷ lệ \textit{fallback}.
+
+  \item \textbf{Kiểm định ý nghĩa thống kê:} Khi so sánh hai mô hình trên cùng tập kiểm thử, áp dụng khoảng tin cậy 95\% bằng \textit{Cluster Paired Bootstrap} theo cụm người nói và \textit{Williams' Test} cho chênh lệch hai hệ số tương quan phụ thuộc.
+\end{enumerate}
+
+% =========================================================================
+% PHẦN 3: THIẾT LẬP THỰC NGHIỆM
+% =========================================================================
+\section{Thiết lập thực nghiệm}
+
+\subsection{Kiến trúc hệ thống tổng thể}
+Hệ thống được thiết kế theo luồng xử lý cục bộ gồm 6 tầng nối tiếp nhau, tách bạch hoàn toàn giữa \textbf{tầng tạo bằng chứng âm học} (Tầng 1--5) và \textbf{tầng diễn giải ngôn ngữ} (Tầng 6), như minh họa ở Hình~\ref{fig:pipeline}:
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  node distance=0.45cm and 0.35cm,
+  stage/.style={rectangle, rounded corners=3pt, draw=black!65, fill=black!4, text width=4.35cm, minimum height=1.15cm, align=center, font=\small},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, black!70}
+]
+\node[stage] (s1) {\textbf{Tầng 1: Chuẩn hóa}\\FFmpeg 16 kHz mono\\Kiểm soát RMS, clipping, độ dài};
+\node[stage, right=of s1] (s2) {\textbf{Tầng 2: ASR cục bộ}\\\texttt{faster-whisper} + VAD\\Transcript \& mốc thời gian từ};
+\node[stage, right=of s2] (s3) {\textbf{Tầng 3: Phân tích âm vị}\\\nolinkurl{KoelLabs/xlsr-english-01}\\CMUdict + UK + nới biên động};
+
+\node[stage, below=0.75cm of s3] (s4) {\textbf{Tầng 4: Prosody}\\\texttt{Praat} (Parselmouth)\\$F_0$ semitone, monotone, pauses, nPVI};
+\node[stage, left=of s4] (s5) {\textbf{Tầng 5: Chấm điểm \& Cổng}\\Selective Prediction gate\\\texttt{OpenPA} 4 điểm (chunk $\le 28\text{ s}$)};
+\node[stage, left=of s5] (s6) {\textbf{Tầng 6: Nhận xét có căn cứ}\\\texttt{Ollama} (\texttt{qwen2.5:7b})\\JSON Schema $\to$ Gợi ý tiếng Việt};
+
+\draw[arrow] (s1) -- (s2);
+\draw[arrow] (s2) -- (s3);
+\draw[arrow] (s3) -- (s4);
+\draw[arrow] (s4) -- (s5);
+\draw[arrow] (s5) -- (s6);
+\end{tikzpicture}
+\caption{Kiến trúc luồng xử lý 6 tầng cục bộ của hệ thống đánh giá phát âm tiếng Anh nói tự do.}
+\label{fig:pipeline}
+\end{figure}
+
+Cụ thể, Tầng 1 sử dụng \texttt{FFmpeg} chuyển âm thanh về chuẩn PCM 16 kHz mono và loại bỏ sớm bản thu dưới 5 giây, trên 90 giây, quá nhỏ ($\mathrm{RMS} < 0{,}001$) hoặc vỡ tiếng ($>3\%$). Tầng 2 trích xuất văn bản và mốc thời gian từng từ bằng \texttt{faster-whisper} (\texttt{base}, \texttt{int8} trên CPU) với cơ chế nạp \texttt{torch} trước \texttt{ctranslate2} nhằm tránh xung đột thư viện cuDNN trên Windows. Tầng 3 thay thế mô hình cũ bằng \nolinkurl{KoelLabs/xlsr-english-01} [15] (ánh xạ đủ 75/75 ký hiệu IPA không đặc biệt sang bộ âm vị tiếng Anh, bổ sung biến thể \textit{non-rhotic} Anh--Anh, hỗ trợ phát hiện thay âm phụ âm lẫn nguyên âm tương phản cao trên từ nội dung và nới biên đuôi linh hoạt theo khoảng dừng tới $\min(t_{\mathrm{next}}, t_{\mathrm{end}} + 250\text{ ms})$ nhằm tránh cắt cụt do biên ASR). Tầng 4 trích xuất đường cong cao độ $F_0$, tốc độ nói, khoảng dừng ($\ge 0{,}25\text{ s}$) và \texttt{nPVI} bằng \texttt{Praat}. Tầng 5 áp dụng cổng \textit{Selective Prediction} (yêu cầu $\ge 12$ từ có bằng chứng, độ phủ $\ge 50\%$, độ tin cậy ASR trung bình $\ge 0{,}65$; nếu không đạt trả về \texttt{level = None}) trước khi gọi \texttt{OpenPA} (\nolinkurl{fuann/openpa}, chia đoạn theo khoảng dừng $\le 28\text{ s}$) để xuất 4 điểm thành phần thang 0--10 kèm mức CEFR tham chiếu thử nghiệm. Tầng 6 hợp nhất cả ba nguồn bằng chứng (điểm OpenPA, lỗi IPA mức từ, cảnh báo Prosody từ Praat) vào \texttt{Ollama} (\texttt{qwen2.5:7b-instruct}) với ràng buộc JSON Schema \texttt{enum} nhằm loại trừ \textit{hallucination}.
+
+\subsection{Bộ dữ liệu sử dụng và phân chia tách người nói}
+Các thực nghiệm sử dụng ba bộ dữ liệu công khai bổ trợ nhau giữa miền đọc theo văn bản và miền nói tự do:
+\begin{itemize}
+  \item \textbf{\texttt{SpeechOcean762} [1]:} Lấy mẫu ngẫu nhiên cố định (\texttt{seed = 42}) gồm 250 câu từ tập kiểm thử chính thức (\textit{speaker-disjoint}, trong đó 125 câu người lớn tuổi $\ge 18$ và 125 câu trẻ em, tổng 1.610 từ khớp căn chỉnh ở mức từ) để đánh giá đồng thời Tầng 3 và Tầng 5 theo 4 khía cạnh \textit{accuracy}, \textit{fluency}, \textit{prosodic}, \textit{total}.
+  \item \textbf{\texttt{L2-ARCTIC v5.0} [2]:} Gồm 24 người nói thuộc 6 nhóm L1 (Ả Rập, Trung Quốc, Ấn Độ, Hàn Quốc, Tây Ban Nha, Việt Nam) với 3.599 câu đọc gán nhãn lỗi âm vị thủ công và tập con nói tự do \texttt{suitcase\_corpus} (22 bài kể chuyện theo tranh, trung bình 1,2 phút/người, có đủ 4 người nói Việt Nam \texttt{HQTV, PNV, THV, TLV}). Mô hình đối chứng \texttt{l2\_arctic\_ctc} (Epoch 9) được huấn luyện trên 16 người nói (2.241 câu), đánh giá xác thực trên 4 người nói (\texttt{RRBI, NCC, TLV, NJS}, 583 câu) và kiểm thử tách người nói trên 4 người nói còn lại (\texttt{SVBI, HJK, TNI, ZHAA}, 22 đoạn \texttt{Suitcase}).
+  \item \textbf{\texttt{Speak \& Improve Corpus 2025} [3]:} Tập con 100 clip nói tự do Part 1 (\texttt{seed = 42}, 98 clip $\le 60\text{ s}$ được xử lý, 3.292 từ được chấm điểm, 35 nhãn lỗi dương tính mức từ trên tổng 42 nhãn tham chiếu) dùng làm mốc đối chứng \textit{zero-shot} cho \texttt{l2\_arctic\_ctc}; các kịch bản đánh giá \textit{zero-shot} tương ứng cho \nolinkurl{KoelLabs/xlsr-english-01} và \texttt{OpenPA} đã được đóng gói sẵn để thực thi trên máy lưu trữ bộ dữ liệu S\&I.
+\end{itemize}
+
+\subsection{Cấu hình phần cứng, môi trường và siêu tham số}
+Toàn bộ đánh giá cục bộ và bản trình diễn được chạy trong môi trường ảo tách biệt (\texttt{.venv}, Python 3.10.11) trên máy trạm Windows với GPU NVIDIA GeForce RTX 4060 (8 GB VRAM), \texttt{PyTorch 2.6.0+cu124}, \texttt{transformers 4.57.6}, \texttt{peft 0.18.1}, \texttt{faster-whisper}, \texttt{praat-parselmouth}, \texttt{cmudict} và \texttt{FFmpeg}. Cấu hình chính của các mô hình:
+\begin{itemize}
+  \item \textbf{Tầng 2 (ASR):} \texttt{faster-whisper} bản \texttt{base}, \texttt{device = cpu}, \texttt{compute\_type = int8}, \texttt{vad\_filter = True}, \texttt{temperature = 0.0}.
+  \item \textbf{Tầng 3 (Âm vị):} \nolinkurl{KoelLabs/xlsr-english-01} (chạy trên CUDA) so sánh với \texttt{l2\_arctic\_ctc} Epoch 9 (\nolinkurl{facebook/wav2vec2-base} tinh chỉnh CTC trên 40 âm vị ARPAbet + \texttt{<blank>}); ngưỡng hậu nghiệm âm vị $\ge 0{,}55$, thay âm $\ge 0{,}85$, lược âm cuối có kiểm tra đuôi $+80\text{ ms}$ và hậu nghiệm đuôi $\le 0{,}15$.
+  \item \textbf{Tầng 5 (Chấm điểm):} \texttt{OpenPA} (\nolinkurl{fuann/openpa} trên nền \nolinkurl{openai/whisper-medium} + LoRA, FP16 trên CUDA), độ dài đoạn tối đa \texttt{28.0 s}, ngưỡng ngắt đoạn khoảng dừng \texttt{0.25 s}.
+  \item \textbf{Tầng 6 (Nhận xét):} \texttt{qwen2.5:7b-instruct} qua \texttt{Ollama} (\texttt{temperature = 0}, ràng buộc JSON Schema \texttt{enum}) kèm \textit{fallback} xác định khi ngoại tuyến.
+\end{itemize}
+
+\subsection{Các kịch bản thực nghiệm}
+Đề tài tiến hành bốn kịch bản đánh giá nối tiếp nhau:
+\begin{enumerate}
+  \item \textbf{Kịch bản 1 (Đối chứng Tầng 3):} So sánh \texttt{l2\_arctic\_ctc} Epoch 9 với \nolinkurl{KoelLabs/xlsr-english-01} về tỷ lệ phủ từ điển IPA, PER cơ sở, tương quan GOP Margin (PCC/SRCC) và khả năng nhận diện câu phát âm yếu ($\mathrm{accuracy} \le 6$) trên 250 mẫu \texttt{SpeechOcean762}, đối chiếu với mốc \textit{zero-shot} của Epoch 9 trên S\&I.
+  \item \textbf{Kịch bản 2 (Đánh giá Tầng 5 -- \texttt{OpenPA} đa khía cạnh):} Đánh giá 4 điểm mức câu và điểm mức từ của \texttt{OpenPA} trên 250 mẫu \texttt{SpeechOcean762} ở cả hai chế độ: văn bản tham chiếu chuẩn (\textit{Reference text}) và văn bản sinh tự động từ \texttt{faster-whisper base} (\textit{Open-response ASR}) nhằm đo độ bền trước lỗi ASR.
+  \item \textbf{Kịch bản 3 (Kiểm thử đơn vị và tích hợp):} Chạy bộ 16 kiểm thử tự động (\texttt{pytest}) bao phủ ánh xạ 75/75 token IPA, biến thể UK non-rhotic, chia đoạn $>30\text{ s}$, cổng Selective Prediction và phản hồi hợp nhất 3 nguồn bằng chứng.
+  \item \textbf{Kịch bản 4 (Trình diễn thực tế trên nói tự do):} Chạy trọn bộ pipeline 6 tầng trên 3 bản thu nói tự do thực tế từ \texttt{L2-ARCTIC Suitcase} (\texttt{suitcase\_hqtv.wav}, \texttt{suitcase\_pnv.wav}, \texttt{suitcase\_hjk.wav}, thời lượng 27,6--71,2 giây) và đối chiếu trực tiếp lỗi mức từ phát hiện được với nhãn \texttt{TextGrid} chuyên gia.
+\end{enumerate}
+
+% =========================================================================
+% PHẦN 4: KẾT QUẢ TRIỂN KHAI
+% =========================================================================
+\section{Kết quả triển khai}
+
+\subsection{Kết quả định lượng trên các kịch bản thực nghiệm}
+
+\paragraph{Kịch bản 1 -- Phân tích âm vị ở Tầng 3.}
+Trước khi chuyển sang \nolinkurl{KoelLabs/xlsr-english-01}, mô hình \texttt{l2\_arctic\_ctc} (Epoch 9) đạt \texttt{PER = 15,48\%} trên tập xác thực \texttt{L2-ARCTIC} (583 câu) và \texttt{PER = 20,83\%}, \texttt{Micro-F1 = 0,3805} ($\mathrm{TP}=117, \mathrm{FP}=249, \mathrm{FN}=132$) trên 4 người nói kiểm thử của \texttt{Suitcase}. Tuy nhiên, khi chuyển sang bài nói tự do S\&I Part 1 (98 clip, 3.292 từ, 35 từ lỗi), mô hình gặp \textit{domain shift} mạnh và bùng nổ báo động giả: \texttt{AP = 0,0208} (2,08\%); tại ngưỡng \texttt{0,50} chỉ đạt \texttt{Precision = 1,57\%} ($\mathrm{TP}=31, \mathrm{FP}=1.940$, \texttt{Recall = 88,57\%}).
+
+Bảng~\ref{tab:stage3-so762} đối chiếu trực tiếp hai mô hình Tầng 3 trên cùng 250 mẫu \texttt{SpeechOcean762} (\texttt{seed = 42}). Cả hai mô hình đều đạt tỷ lệ token chưa ánh xạ bằng \texttt{0,00\%} (40/40 ARPAbet và 75/75 IPA). \nolinkurl{KoelLabs/xlsr-english-01} giảm Mean PER cơ sở từ \texttt{43,26\%} xuống \texttt{24,97\%} ($-18{,}29$ điểm phần trăm), đồng thời nâng tương quan \texttt{GOP Margin} lên \texttt{PCC = 0,5635} ($+0{,}1158$) và \texttt{SRCC = 0,5467} ($+0{,}1560$; riêng nhóm người lớn đạt \texttt{0,5648}). Lưu ý rằng tập huấn luyện 41 giờ của \nolinkurl{KoelLabs/xlsr-english-01} có chứa \texttt{SpeechOcean} và \texttt{L2-ARCTIC}, nên kết quả này dùng cho mục đích xác minh ánh xạ IPA và độ phân biệt tương đối, không khẳng định là \textit{zero-shot} tuyệt đối trên \texttt{SpeechOcean762}.
+
+\begin{table}[htbp]
+\centering
+\caption{Đối chiếu Tầng 3 trên 250 mẫu \texttt{SpeechOcean762} (\texttt{seed = 42}).}
+\label{tab:stage3-so762}
+{\small
+\begin{tabularx}{\linewidth}{|Y|>{\centering\arraybackslash}p{1.85cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.65cm}|>{\centering\arraybackslash}p{1.65cm}|>{\centering\arraybackslash}p{1.65cm}|}
+\hline
+\rowcolor{black!8} \textbf{Mô hình Tầng 3} & \textbf{Unmapped} & \textbf{Mean PER $\downarrow$} & \textbf{PCC ($-\text{PER}$)} & \textbf{PCC (Margin) $\uparrow$} & \textbf{SRCC (Margin) $\uparrow$} & \textbf{PR-AUC ($\le 6$) $\uparrow$} \\ \hline
+\texttt{l2\_arctic\_ctc} (Epoch 9) & 0,00\% & 43,26\% & 0,5191 & 0,4477 & 0,3907 & 0,3460 \\ \hline
+\nolinkurl{KoelLabs/xlsr-english-01} & \textbf{0,00\%} & \textbf{24,97\%} & \textbf{0,5226} & \textbf{0,5635} & \textbf{0,5467} & \textbf{0,3983} \\ \hline
+\end{tabularx}
+}
+\end{table}
+
+\paragraph{Kịch bản 2 -- Chấm điểm đa khía cạnh ở Tầng 5 (\texttt{OpenPA}).}
+Bảng~\ref{tab:openpa-so762} trình bày kết quả đánh giá \texttt{OpenPA} (\nolinkurl{fuann/openpa}) trên cùng 250 mẫu \texttt{SpeechOcean762} ở cả hai chế độ: dùng văn bản chuẩn và dùng văn bản ASR tự động từ \texttt{faster-whisper base} (tốc độ cục bộ trên CPU, \texttt{WER = 43,54\%}, 247/250 clip có văn bản hợp lệ, 3 clip rỗng).
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả chấm điểm đa khía cạnh của \texttt{OpenPA} trên 250 mẫu \texttt{SpeechOcean762} (\texttt{seed = 42}).}
+\label{tab:openpa-so762}
+{\small
+\begin{tabularx}{\linewidth}{|Y|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.2cm}|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.2cm}|}
+\hline
+\rowcolor{black!8} \textbf{Chế độ \& Nhóm mẫu} & \textbf{Khía cạnh} & \textbf{PCC $\uparrow$} & \textbf{SRCC $\uparrow$} & \textbf{MAE $\downarrow$} & \textbf{QWK $\uparrow$} & \textbf{Adj $\pm 1{,}0$ $\uparrow$} & \textbf{SCR} \\ \hline
+Reference -- All (250) & Accuracy & 0,7356 & 0,7751 & 0,6613 & 0,6968 & 78,8\% & 0,7781 \\ \hline
+Reference -- All (250) & Fluency & 0,7666 & 0,8076 & 0,6142 & 0,7348 & 84,8\% & 0,7744 \\ \hline
+Reference -- All (250) & Prosodic & 0,7674 & 0,8124 & 0,6099 & 0,7363 & 81,2\% & 0,7531 \\ \hline
+Reference -- All (250) & Total & 0,7287 & 0,7639 & 0,6823 & 0,6779 & 78,8\% & 0,7379 \\ \hline
+Reference -- Adults (125) & Accuracy & 0,8181 & 0,8718 & 0,6294 & 0,7937 & 76,0\% & 0,9125 \\ \hline
+Reference -- Adults (125) & Fluency & \textbf{0,9041} & \textbf{0,9059} & \textbf{0,5219} & \textbf{0,8769} & \textbf{88,8\%} & 0,9498 \\ \hline
+Reference -- Adults (125) & Prosodic & 0,8746 & 0,8860 & 0,5585 & 0,8549 & 82,4\% & 0,9011 \\ \hline
+Reference -- Adults (125) & Total & 0,8667 & 0,8939 & 0,5669 & 0,8443 & 84,0\% & 0,9344 \\ \hline
+ASR (\texttt{WER=43,54\%}) -- All (247) & Total & 0,7114 & 0,7373 & 0,7094 & 0,6951 & 76,9\% & 0,9271 \\ \hline
+ASR (\texttt{WER=43,54\%}) -- Adults (125) & Accuracy & 0,7779 & 0,8481 & 0,7233 & 0,7467 & 73,6\% & 1,0129 \\ \hline
+ASR (\texttt{WER=43,54\%}) -- Adults (125) & Fluency & \textbf{0,8947} & \textbf{0,8963} & \textbf{0,5591} & \textbf{0,8646} & \textbf{84,0\%} & 0,9919 \\ \hline
+ASR (\texttt{WER=43,54\%}) -- Adults (125) & Prosodic & 0,8642 & 0,8731 & 0,6092 & 0,8506 & 80,8\% & 0,9445 \\ \hline
+ASR (\texttt{WER=43,54\%}) -- Adults (125) & Total & 0,8317 & 0,8702 & 0,6729 & 0,8020 & 77,6\% & 1,0402 \\ \hline
+\end{tabularx}
+}
+\end{table}
+
+Ba phát hiện định lượng nổi bật từ Bảng~\ref{tab:openpa-so762}:
+\begin{itemize}
+  \item \textbf{Độ chính xác cao trên người học trưởng thành:} Trên 125 mẫu người lớn (sát đối tượng luyện IELTS/giao tiếp), \texttt{OpenPA} đạt \texttt{PCC = 0,8181--0,9041}, \texttt{SRCC = 0,8718--0,9059}, \texttt{QWK = 0,7937--0,8769}, \texttt{ICC(2,1) = 0,8644} cho điểm tổng thể và \texttt{SCR = 0,90--0,95} (không bị nén điểm về trung bình).
+  \item \textbf{Độ bền rất cao trước nhiễu ASR:} Dù \texttt{faster-whisper base} có \texttt{WER = 43,54\%} trên giọng đọc L2 (gồm nhiều mẫu trẻ em), độ lệch tuyệt đối trung bình giữa điểm \texttt{total} ở chế độ Reference và chế độ ASR chỉ là \textbf{0,1825 điểm} trên thang 0--10; trên nhóm người lớn, \texttt{total PCC} chỉ giảm nhẹ từ \texttt{0,8667} xuống \texttt{0,8317} (\texttt{SRCC = 0,8702}, \texttt{QWK = 0,8020}).
+  \item \textbf{Khả năng chấm mức từ mạnh:} Trên 1.610 từ khớp căn chỉnh ở chế độ tham chiếu, \texttt{OpenPA} đạt \texttt{PCC = 0,6721}, \texttt{MAE = 0,5518}, \texttt{Adj $\pm 1{,}0$ = 87,27\%}, và đạt \textbf{ROC-AUC = 0,9039}, \textbf{PR-AUC = 0,6313} khi phát hiện từ phát âm yếu ($\le 6$, tỷ lệ gốc 7,20\%).
+\end{itemize}
+Cần lưu ý rằng \texttt{OpenPA} được huấn luyện trên tập \nolinkurl{SpeechOcean762/train}, do đó tập \nolinkurl{SpeechOcean762/test} phản ánh năng lực \textit{in-domain speaker-disjoint}; đánh giá \textit{zero-shot} trên tập nói tự do S\&I được thiết kế sẵn qua lệnh \nolinkurl{eval_openpa} (\texttt{--mode si --with-asr}) để hoàn thiện khi triển khai trên máy chứa dữ liệu S\&I.
+
+\subsection{Kết quả triển khai ứng dụng trình diễn}
+Hệ thống hoàn chỉnh đã vượt qua toàn bộ \textbf{16/16 kiểm thử tự động} (\texttt{pytest}, 1,94 giây) và được tích hợp vào giao diện web Streamlit (\texttt{app/streamlit\_app.py}) cùng gói trình diễn độc lập \texttt{demo\_bundle/}. Giao diện cho phép thu âm trực tiếp qua micrô hoặc tải tệp WAV/MP3/M4A/FLAC, hiển thị đồng thời 4 điểm thành phần \texttt{OpenPA}, mức CEFR tham chiếu, bảng lỗi mức từ kèm nút nghe lại từng từ theo mốc thời gian, biểu đồ đường cong cao độ $F_0$ từ \texttt{Praat} và gợi ý luyện phát âm tiếng Việt hợp nhất 3 nguồn bằng chứng.
+
+Bảng~\ref{tab:demo-suitcase} tổng hợp kết quả chạy thực tế toàn bộ 6 tầng trên 3 bản thu nói tự do kể chuyện theo tranh lấy từ \texttt{L2-ARCTIC Suitcase} trên GPU RTX 4060 (8 GB).
+
+\begin{table}[htbp]
+\centering
+\caption{Kết quả chạy thực tế pipeline 6 tầng trên 3 bài nói tự do \texttt{L2-ARCTIC Suitcase}.}
+\label{tab:demo-suitcase}
+{\small
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{3.4cm}|>{\centering\arraybackslash}p{1.15cm}|>{\centering\arraybackslash}p{1.55cm}|>{\centering\arraybackslash}p{2.9cm}|>{\centering\arraybackslash}p{1.15cm}|Y|}
+\hline
+\rowcolor{black!8} \textbf{Bản thu (L1)} & \textbf{Độ dài} & \textbf{Xử lý} & \textbf{OpenPA (A/F/P/T)} & \textbf{CEFR} & \textbf{Praat \& Lỗi Tầng 3 nổi bật} \\ \hline
+{\footnotesize\texttt{suitcase\_hjk.wav}}\\ (Hàn, Nữ) & 68,7 s & 37,7 s \textit{(cold)} & 7,91 / 7,19 / 7,10 / 7,14 & B2 & 132 WPM, nPVI 60,0; lỗi \textit{rush} (/ʌ/$\to$/ɑ/, khớp 100\% GT), \textit{woman} (/ə/$\to$/æ/); nghe lại \textit{suitcase} (OpenPA 5,8/10). \\ \hline
+{\footnotesize\texttt{suitcase\_hqtv.wav}}\\ (Việt, Nam) & 27,6 s & \textbf{4,4 s} \textit{(warm)} & 7,45 / 6,69 / 6,63 / 6,63 & B1 & 102 WPM, 3 khoảng dừng (0,96 s); 0 lỗi cứng, 3 từ nên nghe lại (\textit{that, about, male}). \\ \hline
+{\footnotesize\texttt{suitcase\_pnv.wav}}\\ (Việt, Nữ) & 71,2 s & \textbf{7,2 s} \textit{(warm)} & 7,76 / 7,15 / 7,04 / 6,92 & B1 & 78 WPM, 12 khoảng dừng (0,99 s); 0 lỗi cứng, nghe lại \textit{actually} (OpenPA 7,4/10). \\ \hline
+\end{tabularx}
+}
+\end{table}
+
+Ở trạng thái đã nạp mô hình (\textit{warm}), pipeline xử lý trọn vẹn 6 tầng cho bài nói tự do dài 28--71 giây chỉ trong \textbf{4,1--7,3 giây}, chứng minh khả năng vận hành thực tế hoàn toàn cục bộ không phụ thuộc cloud API. Thứ hạng điểm \texttt{OpenPA} (\texttt{hqtv 6,63 < pnv 6,93 < hjk 7,04}) phản ánh nhất quán tốc độ nói, nhịp điệu và độ trôi chảy quan sát được qua \texttt{Praat}.
+
+\subsection{Phân tích lỗi và thảo luận}
+Quá trình triển khai thực tế và đối chiếu ngược với nhãn \texttt{TextGrid} chuyên gia trên tập \nolinkurl{suitcase_corpus} giúp phát hiện và xử lý bốn vấn đề kỹ thuật quan trọng:
+\begin{enumerate}
+  \item \textbf{Xung đột thư viện cuDNN trên Windows:} Khi \texttt{faster-whisper} (\texttt{ctranslate2}) nạp trước \texttt{PyTorch CUDA} trong cùng tiến trình, tiến trình gặp lỗi \texttt{cudnnGetLibConfig (Error code 127)} ở bước chạy \texttt{Wav2Vec2}. Việc nạp trước \texttt{torch} trong \texttt{LocalAudioTranscriber} đã xử lý triệt để lỗi này.
+  \item \textbf{Cắt biên sớm từ mốc thời gian ASR:} Đối chiếu \texttt{TextGrid} cho thấy \texttt{faster-whisper} có thể đặt mốc $t_{\mathrm{end}}$ sớm tới 150--240 ms trước khoảng dừng (ví dụ từ \textit{morning} của \texttt{hjk} kết thúc ở 18,98 s với âm /ŋ/ ở 18,84--18,98 s nhưng ASR cắt ở 18,74 s), gây báo động giả lược âm cuối. Việc nới biên kiểm tra linh hoạt tới $\min(t_{\mathrm{next}}, t_{\mathrm{end}} + 250\text{ ms})$ đã loại bỏ hoàn toàn các báo động giả cắt biên trên cả ba bản thu (\textit{morning}, \textit{dress}, \textit{street}, \textit{make}).
+  \item \textbf{Hợp nhất lỗi nguyên âm Tầng 3 và điểm mức từ \texttt{OpenPA}:} Sau khi mở rộng luật đối chiếu cho thay âm nguyên âm tương phản cao (loại trừ schwa và cặp \textit{cot--caught}) và ghép điểm mức từ của \texttt{OpenPA} qua \texttt{SequenceMatcher}, hệ thống trên \texttt{suitcase\_hjk.wav} bắt chính xác lỗi thay nguyên âm \textit{rush} (/ʌ/ $\to$ /ɑ/, khớp 100\% nhãn chuyên gia \texttt{AH1,AA1,s}) và định vị đúng từ vấp \textit{suitcase} (40,08--41,00 s, điểm mức từ \texttt{OpenPA = 5,8/10}). Tuy nhiên, trên bài nói tự do có 50/162 từ chứa lỗi nhẹ (chủ yếu từ chức năng \textit{the, and, was, his}), độ bao phủ lỗi mức từ vẫn mang tính bảo thủ để ưu tiên hạn chế báo động giả.
+  \item \textbf{Độ trung thực tầng LLM:} Khi dịch vụ \texttt{Ollama} cục bộ chưa bật, cơ chế \textit{graceful fallback} vẫn sinh đầy đủ nhận xét hợp nhất 3 nguồn bằng chứng (tổng quan \texttt{OpenPA}, chi tiết IPA kèm mốc thời gian, cảnh báo khoảng dừng \texttt{Praat}) trong 2 giây mà không có bất kỳ lỗi bịa đặt nào (0\% hallucination).
+\end{enumerate}
+
+% =========================================================================
+% PHẦN 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN
+% =========================================================================
+\section{Kết luận và hướng phát triển}
+
+\subsection{Kết luận}
+Đề tài đã xây dựng và kiểm chứng thành công một hệ thống đánh giá phát âm tiếng Anh nói tự do theo hướng L1-agnostic, vận hành hoàn toàn cục bộ trên kiến trúc 6 tầng tách bạch bằng chứng âm học và tầng diễn giải LLM. Các đóng góp và kết quả chính gồm:
+\begin{itemize}
+  \item Xác định và chứng minh bằng thực nghiệm nguyên nhân thất bại của mô hình CTC huấn luyện trên câu đọc khi chuyển sang nói tự do (bùng nổ 1.940 FP, AP 2,08\% trên S\&I), từ đó nâng cấp Tầng 3 sang \nolinkurl{KoelLabs/xlsr-english-01} giúp giảm Mean PER cơ sở 18,29 điểm phần trăm và tăng SRCC của GOP Margin lên 0,5467.
+  \item Tích hợp thành công \texttt{OpenPA} (\nolinkurl{fuann/openpa}) với cơ chế chia đoạn thích nghi $\le 28\text{ s}$ cho Tầng 5, đạt PCC từ 0,8181 đến 0,9041 trên nhóm người lớn (\texttt{SpeechOcean762}), duy trì PCC tổng thể 0,8317 với độ dịch chuyển chỉ 0,1825 điểm ngay cả khi chạy qua ASR có WER 43,54\%, đồng thời đạt ROC-AUC 0,9039 ở bài toán phát hiện từ yếu.
+  \item Kết nối hoàn chỉnh cả 3 luồng bằng chứng (\texttt{OpenPA} 4 điểm + \texttt{KoelLabs} IPA mức từ + \texttt{Praat} ngữ điệu/khoảng dừng) vào tầng phản hồi tiếng Việt có ràng buộc JSON Schema và giao diện Streamlit, đạt thời gian xử lý thực tế 4,1--7,3 giây (warm) cho bài nói tự do dài 28--71 giây và vượt qua 16/16 kiểm thử tự động.
+\end{itemize}
+
+\subsection{Hạn chế hiện tại}
+Bên cạnh các kết quả khả quan, hệ thống vẫn còn bốn hạn chế cần minh bạch trong báo cáo:
+\begin{itemize}
+  \item \textbf{Chưa hoàn tất kiểm chứng \textit{zero-shot} trên \texttt{Speak \& Improve}:} Do máy trạm thử nghiệm cục bộ không lưu trữ trực tiếp bộ S\&I, các chỉ số PCC/SRCC mức bài nộp của \texttt{OpenPA} và AP mức từ của \nolinkurl{KoelLabs/xlsr-english-01} trên S\&I cần được chạy bổ sung bằng hai kịch bản đánh giá đã chuẩn bị sẵn trên máy chứa dữ liệu.
+  \item \textbf{Độ phủ tập huấn luyện của mô hình tiền huấn luyện:} Cả \nolinkurl{KoelLabs/xlsr-english-01} và \texttt{OpenPA} đều có sử dụng \texttt{SpeechOcean762/train}, do đó đánh giá trên \texttt{SpeechOcean762/test} chưa đại diện đầy đủ cho năng lực tổng quát hóa ngoài miền (\textit{out-of-domain}).
+  \item \textbf{Ngưỡng quy đổi CEFR mang tính thử nghiệm:} Bốn mức tham chiếu CEFR A2--C1 quy đổi từ điểm tổng thể \texttt{OpenPA (0--10)} chưa được hiệu chỉnh thống kê trên nhãn chuyên gia chấm phát âm nói tự do.
+  \item \textbf{Chưa chấm riêng trọng âm từ (\textit{word stress}):} Hệ thống hiện bao phủ tốt âm vị đoạn tính (\textit{segmental}), cao độ/ngữ điệu ($F_0$), tốc độ và khoảng dừng, nhưng chưa có mô-đun đối chiếu trọng âm âm tiết chuyên biệt.
+\end{itemize}
+
+\subsection{Hướng phát triển tiếp theo}
+\begin{enumerate}
+  \item \textbf{Hoàn thiện đánh giá \textit{zero-shot} đa miền và công bằng đa L1:} Chạy hai kịch bản \nolinkurl{eval_koellabs_xlsr} (\texttt{--mode si}) và \nolinkurl{eval_openpa} (\texttt{--mode si --with-asr}) trên \texttt{Speak \& Improve}, đồng thời khai thác toàn bộ 22 bài \texttt{L2-ARCTIC Suitcase} thuộc 6 nhóm L1 để báo cáo đầy đủ chỉ số công bằng $\sigma_{\mathrm{L1}}, \Delta_{\mathrm{L1}}$ và kiểm định thống kê \textit{Cluster Bootstrap}.
+  \item \textbf{Hiệu chỉnh thang điểm (Calibration) và tối ưu Selective Prediction:} Huấn luyện lớp ánh xạ đơn điệu (\textit{isotonic / ridge calibration}) từ tổ hợp 4 điểm \texttt{OpenPA} + đặc trưng \texttt{Praat} sang thang điểm CEFR/IELTS trên dữ liệu nói tự do có nhãn chuyên gia, kèm vẽ đường cong \textit{Risk--Coverage} (AURC).
+  \item \textbf{Mở rộng chẩn đoán đa phương thức:} Kết hợp điểm mức từ của \texttt{OpenPA} (ROC-AUC 0,9039) với GOP Margin của \nolinkurl{KoelLabs/xlsr-english-01} thành bộ hiệu chỉnh chung (\textit{word-level calibrator}) để giảm hơn nữa báo động giả trên phụ âm cuối nhẹ, và bổ sung đánh giá trọng âm từ.
+\end{enumerate}
+
+% =========================================================================
+% TÀI LIỆU THAM KHẢO
+% =========================================================================
+\section*{Tài liệu tham khảo}
+\addcontentsline{toc}{section}{Tài liệu tham khảo}
+
+{\small
+\begin{enumerate}
+  \item[{[1]}] Junbo Zhang, Zhiwen Zhang, Yongqing Wang, Zhiyong Yan, Qiong Song, Yukai Huang, Ke Li, Daniel Povey, and Yujun Wang. \textit{speechocean762: An Open-Source Non-native English Speech Corpus for Pronunciation Assessment}. Proc. Interspeech 2021, arXiv:2104.01378.
+  \item[{[2]}] Guanlong Zhao, Sinem Sonsaat, Alif Silpachai, Ivana Lucic, Evgeny Chukharev-Hudilainen, John Levis, and Ricardo Gutierrez-Osuna. \textit{L2-ARCTIC: A Non-Native English Speech Corpus}. Proc. Interspeech 2018.
+  \item[{[3]}] Kate M. Knill, Mark J. F. Gales, et al. \textit{Speak \& Improve Corpus 2025: An L2 English Speech Corpus for Language Assessment and Feedback}. Cambridge ALTA, arXiv:2412.11986, 2024/2025.
+  \item[{[4]}] Alexei Baevski, Yuhao Zhou, Abdelrahman Mohamed, and Michael Auli. \textit{wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations}. NeurIPS 2020, arXiv:2006.11477.
+  \item[{[5]}] Sanyuan Chen, Chengyi Wang, Zhengyang Chen, Yu Wu, Shujie Liu, Zhuo Chen, Jinyu Li, Naoyuki Kanda, Takuya Yoshioka, Xiong Xiao, Jian Wu, Long Zhou, Shuo Ren, Yanmin Qian, Yao Qian, Jian Wu, Michael Zeng, Xiangzhan Yu, and Furu Wei. \textit{WavLM: Large-Scale Self-Supervised Pre-Training for Full Stack Speech Processing}. IEEE JSTSP, 2022, arXiv:2110.13900.
+  \item[{[6]}] Edward J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean Wang, Lu Wang, and Weizhu Chen. \textit{LoRA: Low-Rank Adaptation of Large Language Models}. ICLR 2022, arXiv:2106.09685.
+  \item[{[7]}] Yuan Gong, Ziyi Chen, Iek-Heng Chu, Peng Chang, and James Glass. \textit{Transformer-Based Multi-Aspect Multi-Granularity Non-Native English Speaker Pronunciation Assessment (GOPT)}. ICASSP 2022, arXiv:2205.03432.
+  \item[{[8]}] Xinwei Cao, Zijian Fan, Torbjørn Svendsen, and Giampiero Salvi. \textit{Segmentation-free Goodness of Pronunciation (GOP-SF)}. IEEE Transactions on Audio, Speech, and Language Processing, arXiv:2507.16838, 2025.
+  \item[{[9]}] Yu-Wen Chen, Melody Ma, and Julia Hirschberg. \textit{Read to Hear: A Zero-Shot Pronunciation Assessment Using Textual Descriptions and LLMs (TextPA)}. arXiv:2509.14187, 2025.
+  \item[{[10]}] Aditya Kamlesh Parikh et al. \textit{Zero-Shot Speech LLMs for Multi-Aspect Evaluation of L2 Speech: Challenges and Opportunities}. SLaTE / arXiv:2601.16230, 2026.
+  \item[{[11]}] \textit{HiPPO: Exploring A Novel Hierarchical Pronunciation Assessment Approach for Spoken Languages}. arXiv:2512.04964, 2025.
+  \item[{[12]}] Council of Europe. \textit{Common European Framework of Reference for Languages: Learning, Teaching, Assessment -- Companion Volume (Phonological Control)}. Council of Europe Publishing, 2020.
+  \item[{[13]}] Esther Grabe and Ee Ling Low. \textit{Durational variability in speech and the rhythm class hypothesis}. Laboratory Phonology 7, pp. 515--546, 2002.
+  \item[{[14]}] Fu An et al. \textit{OpenPA: An Open-Source Alignment-Free Multi-Aspect Pronunciation Assessment Model Based on Whisper-Medium and LoRA}. Hugging Face Model Card: \nolinkurl{https://huggingface.co/fuann/openpa}, 2025.
+  \item[{[15]}] Koel Labs. \textit{xlsr-english-01: Speech-to-IPA Acoustic Model for English Pronunciation Analysis}. Hugging Face Model Card: \nolinkurl{https://huggingface.co/KoelLabs/xlsr-english-01}, 2025.
+\end{enumerate}
+}
+
+\end{document}

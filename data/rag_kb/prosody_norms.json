@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "source": "L2-ARCTIC Suitcase spontaneous narratives (N=17, 6 L1 groups). Re-run with --si-data-root on the S&I machine to replace with S&I Part 1 norms.",
+    "note": "Percentiles describe relative speaking speed, pausing, and pitch variation; they do NOT map directly to IELTS bands."
+  },
+  "metrics": {
+    "speech_rate_wpm": {
+      "p10": 98.5,
+      "p25": 104.4,
+      "p50": 121.7,
+      "p75": 131.9,
+      "p90": 143.6,
+      "n": 17,
+      "higher_is_faster": true,
+      "labels_vi": {
+        "low": "Tốc độ nói chậm (<= P25), dễ tạo cảm giác ngập ngừng.",
+        "mid": "Tốc độ nói ở mức trung bình tự nhiên (P25–P75).",
+        "high": "Tốc độ nói nhanh (>= P75)."
+      }
+    },
+    "articulation_rate_sps": {
+      "p10": 2.69,
+      "p25": 2.99,
+      "p50": 3.29,
+      "p75": 3.86,
+      "p90": 4.07,
+      "n": 17,
+      "higher_is_faster": true,
+      "labels_vi": {
+        "low": "Nhịp phát âm âm tiết chậm (<= P25).",
+        "mid": "Nhịp phát âm âm tiết trung bình (P25–P75).",
+        "high": "Nhịp phát âm âm tiết nhanh (>= P75)."
+      }
+    },
+    "avg_pause_sec": {
+      "p10": 0.57,
+      "p25": 0.64,
+      "p50": 0.79,
+      "p75": 0.99,
+      "p90": 1.05,
+      "n": 17,
+      "higher_is_faster": false,
+      "labels_vi": {
+        "low": "Khoảng dừng ngắn, chuyển ý gọn (<= P25).",
+        "mid": "Độ dài khoảng dừng ở mức trung bình (P25–P75).",
+        "high": "Khoảng dừng kéo dài (>= P75), có dấu hiệu ngập ngừng khi tìm từ."
+      }
+    },
+    "pauses_per_min": {
+      "p10": 4.51,
+      "p25": 5.43,
+      "p50": 7.1,
+      "p75": 10.73,
+      "p90": 12.01,
+      "n": 17,
+      "higher_is_faster": false,
+      "labels_vi": {
+        "low": "Ít lần ngắt quãng (<= P25).",
+        "mid": "Tần suất ngắt nghỉ ở mức trung bình (P25–P75).",
+        "high": "Ngắt nghỉ dày (>= P75), cần luyện chia cụm liền mạch hơn."
+      }
+    },
+    "f0_std_st": {
+      "p10": 2.9,
+      "p25": 3.17,
+      "p50": 3.98,
+      "p75": 4.48,
+      "p90": 4.82,
+      "n": 17,
+      "higher_is_faster": true,
+      "labels_vi": {
+        "low": "Biến thiên cao độ thấp (<= P25), giọng hơi đều.",
+        "mid": "Biến thiên cao độ ở mức trung bình tự nhiên (P25–P75).",
+        "high": "Biến thiên cao độ giàu biểu cảm (>= P75)."
+      }
+    }
+  }
+}

@@ -4,10 +4,24 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import yaml
+
 from src.asr.transcriber import AudioTranscriber, LocalAudioTranscriber
 from src.acoustic.prosody import ProsodyAnalyzer
 from src.acoustic.segmental import SegmentalAnalyzer
 from src.schemas import AcousticEvidenceReport
+
+
+_CONFIG_PATH = Path(__file__).resolve().parents[2] / "configs" / "config.yaml"
+
+
+def _configured_phoneme_model() -> str:
+    if _CONFIG_PATH.is_file():
+        cfg = yaml.safe_load(_CONFIG_PATH.read_text(encoding="utf-8")) or {}
+        model_id = cfg.get("acoustic", {}).get("phoneme_model")
+        if model_id:
+            return str(model_id)
+    return "KoelLabs/xlsr-english-01"
 
 
 class NoSpeechDetectedError(ValueError):
@@ -31,7 +45,10 @@ class AcousticEvidenceBuilder:
             LocalAudioTranscriber() if local else AudioTranscriber()
         )
         self.local = local or isinstance(self.transcriber, LocalAudioTranscriber)
-        self.segmental = segmental or SegmentalAnalyzer(include_acoustic_coverage=self.local)
+        self.segmental = segmental or SegmentalAnalyzer(
+            phoneme_model=_configured_phoneme_model(),
+            include_acoustic_coverage=self.local,
+        )
         self.prosody = prosody or ProsodyAnalyzer()
 
     def build(self, audio_path: str | Path, sample_id: str) -> AcousticEvidenceReport:

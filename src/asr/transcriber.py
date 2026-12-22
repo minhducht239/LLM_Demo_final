@@ -87,6 +87,12 @@ class LocalAudioTranscriber:
             raise FileNotFoundError(path)
 
         if self._model is None:
+            # On Windows, importing ctranslate2/faster_whisper before torch can load an
+            # incompatible cuDNN DLL into the process and crash subsequent PyTorch CUDA convs.
+            try:
+                import torch  # noqa: F401
+            except ImportError:
+                pass
             from faster_whisper import WhisperModel
 
             self._model = WhisperModel(
