@@ -1,28 +1,35 @@
 \contentsline {section}{Danh mục từ viết tắt}{2}{section*.2}%
 \contentsline {section}{Tóm tắt}{3}{section*.3}%
-\contentsline {section}{\numberline {1}Tổng quan đề tài}{4}{section.1}%
-\contentsline {subsection}{\numberline {1.1}Đặt vấn đề dưới góc nhìn Mô hình ngôn ngữ lớn}{4}{subsection.1.1}%
-\contentsline {subsection}{\numberline {1.2}Mục tiêu và đóng góp chính của đề tài}{4}{subsection.1.2}%
-\contentsline {subsection}{\numberline {1.3}Tổng quan các nghiên cứu liên quan}{4}{subsection.1.3}%
-\contentsline {section}{\numberline {2}Cơ sở lý thuyết}{5}{section.2}%
-\contentsline {subsection}{\numberline {2.1}Bản chất các dạng lỗi của LLM trong bài toán đánh giá phát âm}{5}{subsection.2.1}%
-\contentsline {subsection}{\numberline {2.2}Tool-Augmented LLM và Deterministic RAG cho IELTS Pronunciation}{5}{subsection.2.2}%
-\contentsline {subsection}{\numberline {2.3}Ràng buộc đầu ra có cấu trúc và hậu kiểm tất định (\texttt {B4})}{6}{subsection.2.3}%
-\contentsline {subsection}{\numberline {2.4}Tầng công cụ tạo bằng chứng âm học (\textit {Acoustic Grounding Engine})}{6}{subsection.2.4}%
-\contentsline {subsection}{\numberline {2.5}Hệ thống chỉ số đánh giá}{6}{subsection.2.5}%
-\contentsline {section}{\numberline {3}Thiết lập thực nghiệm}{7}{section.3}%
-\contentsline {subsection}{\numberline {3.1}Kiến trúc hệ thống hai pha tích hợp LLM Examiner}{7}{subsection.3.1}%
-\contentsline {subsection}{\numberline {3.2}Thiết kế Ablation Study cho LLM (\texttt {B0 $\to $ P1 $\to $ P2 $\to $ P3})}{7}{subsection.3.2}%
-\contentsline {subsection}{\numberline {3.3}Thiết lập xác minh tầng công cụ và môi trường phần cứng}{8}{subsection.3.3}%
-\contentsline {section}{\numberline {4}Kết quả triển khai và phân tích LLM}{8}{section.4}%
-\contentsline {subsection}{\numberline {4.1}Kết quả Ablation LLM trên chấm điểm, ảo giác và độ nhất quán}{8}{subsection.4.1}%
-\contentsline {paragraph}{Track A -- Hiện tượng \textit {Score Overprediction} và tác động của Bằng chứng âm học.}{8}{section*.4}%
-\contentsline {paragraph}{Track B \& Track C -- Grounding, Hallucination, Contradiction và Độ ổn định trên bài nói tự do.}{8}{section*.5}%
-\contentsline {subsection}{\numberline {4.2}Phân tích định tính: Hành vi thực tế của LLM qua 4 cấu hình}{10}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Xác minh chất lượng tầng công cụ tạo bằng chứng âm học}{10}{subsection.4.3}%
-\contentsline {subsection}{\numberline {4.4}Triển khai hệ thống IELTS Examiner v2 và kiểm thử tự động}{12}{subsection.4.4}%
-\contentsline {section}{\numberline {5}Kết luận và hướng phát triển}{12}{section.5}%
-\contentsline {subsection}{\numberline {5.1}Kết luận}{12}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Hạn chế hiện tại}{13}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Hướng phát triển tiếp theo}{13}{subsection.5.3}%
-\contentsline {section}{Tài liệu tham khảo}{13}{section*.6}%
+\contentsline {section}{\numberline {1}Giới thiệu}{4}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Bài toán}{4}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Vì sao LLM không tự làm được}{4}{subsection.1.2}%
+\contentsline {subsection}{\numberline {1.3}Câu hỏi nghiên cứu}{4}{subsection.1.3}%
+\contentsline {subsection}{\numberline {1.4}Phạm vi và đóng góp}{4}{subsection.1.4}%
+\contentsline {section}{\numberline {2}Cơ sở lý thuyết và nghiên cứu liên quan}{5}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Tiêu chí IELTS Pronunciation}{5}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Đánh giá phát âm tự động}{5}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}LLM trong chấm điểm và kiểm soát ảo giác}{5}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Nghiên cứu liên quan và khoảng trống}{6}{subsection.2.4}%
+\contentsline {section}{\numberline {3}Phương pháp đề xuất}{6}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Tổng quan kiến trúc}{6}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Tầng âm học}{6}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Evidence Card}{8}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Truy hồi tri thức}{8}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}LLM giám khảo}{8}{subsection.3.5}%
+\contentsline {subsection}{\numberline {3.6}Kiểm tra hậu kỳ}{9}{subsection.3.6}%
+\contentsline {section}{\numberline {4}Thiết lập thực nghiệm}{9}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Dữ liệu}{9}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Các cấu hình so sánh}{10}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Độ đo}{10}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Môi trường}{11}{subsection.4.4}%
+\contentsline {section}{\numberline {5}Kết quả và phân tích}{11}{section.5}%
+\contentsline {subsection}{\numberline {5.1}Tác động của bằng chứng âm học}{11}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}Tác động của ràng buộc}{11}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Độ tin cậy của bằng chứng âm học}{12}{subsection.5.3}%
+\contentsline {paragraph}{a) Căn chỉnh biên từ (3 bản thu demo).}{12}{section*.4}%
+\contentsline {paragraph}{b) Phát hiện lỗi mức từ và chấm điểm trên lời nói tự do.}{13}{section*.5}%
+\contentsline {subsection}{\numberline {5.4}Phân tích định tính và trường hợp hệ thống làm sai}{13}{subsection.5.4}%
+\contentsline {section}{\numberline {6}Hạn chế}{13}{section.6}%
+\contentsline {section}{\numberline {7}Kết luận}{15}{section.7}%
+\contentsline {section}{Tài liệu tham khảo}{15}{section*.6}%
+\contentsline {section}{Phụ lục}{17}{section*.7}%
