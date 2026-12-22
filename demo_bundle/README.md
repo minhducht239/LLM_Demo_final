@@ -66,10 +66,10 @@ Kết quả sẽ tự động được ghi đè vào:
 
 ## 4. Tóm tắt kết quả mẫu (từ `outputs/demo_results.json`)
 
-| Bản thu | Thời lượng | Thời gian chạy (RTX 4060) | OpenPA (`Acc / Flu / Pro / Total`) | CEFR tham chiếu | Praat nổi bật | Lỗi mức từ (Tầng 3) |
+| Bản thu | Thời lượng | Thời gian chạy (RTX 4060) | OpenPA (`Acc / Flu / Pro / Total`) | CEFR tham chiếu | Praat nổi bật | Lỗi Tầng 3+5 (cân đối P/R) & Từ nên nghe lại |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| `suitcase_hjk.wav` (Hàn, Nữ) | `68.7s` | `46.6s` *(cold load)* | `7.81 / 7.14 / 7.09 / 7.04` | **B2** | `128 WPM`, `nPVI = 64.4`, `12` khoảng dừng (`0.52s`) | `2` lỗi: `morning` (`/ŋ/`), `flight` (`/t/`) |
-| `suitcase_hqtv.wav` (Việt, Nam) | `27.6s` | **`4.1s`** *(warm)* | `7.45 / 6.69 / 6.63 / 6.63` | **B1** | `100 WPM`, `7` khoảng dừng (`0.92s`) | `0` lỗi cứng (`3` từ nên nghe lại) |
-| `suitcase_pnv.wav` (Việt, Nữ) | `71.2s` | **`7.3s`** *(warm)* | `7.78 / 7.17 / 7.04 / 6.93` | **B1** | `78 WPM`, `15` khoảng dừng (`0.90s`) | `1` lỗi: `dress` (`/s/`) |
+| `suitcase_hjk.wav` (Hàn, Nữ) | `68.7s` | `34.3s` *(cold load)* | `7.91 / 7.19 / 7.10 / 7.14` | **B2** | `132 WPM`, `nPVI = 60.0`, `9` khoảng dừng (`0.58s`) | `6` lỗi: `rush` (`/ʌ/→/ɑ/`), `rushed`, `suitcase` (`67.66s`, `/u/→/ʊ/`), `suitcase` (`40.08s`, vấp `sc`), `wrong`, `woman` |
+| `suitcase_hqtv.wav` (Việt, Nam) | `27.6s` | **`4.2s`** *(warm)* | `7.45 / 6.69 / 6.63 / 6.63` | **B1** | `102 WPM`, `3` khoảng dừng (`0.96s`) | `2` lỗi (100% khớp GT): `recognize` (`8.1/10`), `that's` (`7.9/10`); Nghe lại: `about`, `male` |
+| `suitcase_pnv.wav` (Việt, Nữ) | `71.2s` | **`9.8s`** *(warm)* | `7.76 / 7.15 / 7.04 / 6.92` | **B1** | `78 WPM`, `12` khoảng dừng (`0.99s`) | `6` lỗi: `suitcase` (`46.13s` khớp GT `/u/→/ʊ/`), `ways`, `women`, `actually`, `suitcase` (`55.3s`, `68.7s`); Nghe lại: `crossing`, `similarly`, `suitcases` |
 
 > **Lưu ý khoa học:** Mức CEFR (`A2–C1`) trong demo là mức tham chiếu thử nghiệm quy đổi từ điểm tổng thể `OpenPA (0–10)`, chưa hiệu chỉnh trên nhãn người chấm nói tự do (`Speak & Improve`).

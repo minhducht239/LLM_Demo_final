@@ -43,6 +43,14 @@ openpa:
   max_chunk_sec: 28.0
   # C1, B2, B1, A2. Experimental OpenPA total-score (0-10) cutoffs, not yet calibrated to S&I CEFR labels.
   minimum_total_scores: [8.5, 7.0, 5.5, 0.0]
+  # Balanced Precision-Recall joint thresholds (Stage 3 KoelLabs + Stage 5 OpenPA word accuracy)
+  fusion_edit_ratio_min: 0.33
+  fusion_openpa_word_max: 8.8
+  fusion_low_openpa_word_max: 8.0
+  fusion_low_openpa_edit_min: 0.20
+  fusion_high_edit_ratio_min: 0.55
+  fusion_high_edit_gop_max: -2.5
+  review_openpa_word_max: 9.0
 
 lora:
   base_model: "microsoft/wavlm-base-plus"

@@ -106,9 +106,9 @@ def main() -> None:
                 f"/{iss.canonical_ipa}/ -> [{iss.spoken_ipa}] "
                 f"({iss.error_type}, {iss.severity}, {iss.error_detail})"
             )
-        if not result.issues and result.review_words:
+        if result.review_words:
             review_str = ", ".join(
-                f"{w.word} [{w.start_sec:.2f}-{w.end_sec:.2f}s, edit={w.phone_edit_ratio}]"
+                f"{w.word.strip(' .,!?;:')} [{w.start_sec:.2f}-{w.end_sec:.2f}s, {w.error_detail or f'edit={w.phone_edit_ratio}'}]"
                 for w in result.review_words
             )
             lines.append(f"REVIEW_WORDS: {review_str}")

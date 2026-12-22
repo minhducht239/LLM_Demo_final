@@ -1,10 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1797937228.25426 "main.xdv" "main.pdf" "main" 1797937229.51976 0
-  "main.xdv" 1797937228 419240 24b931fd6197d1d6aaf2d44a3146a5f7 "xelatex"
+["xdvipdfmx"] 1797938101.81173 "main.xdv" "main.pdf" "main" 1797938103.05021 0
+  "main.xdv" 1797938101 423316 39b2cd1d6c15c0750ea79e67b6b64987 "xelatex"
   (generated)
   "main.pdf"
   (rewritten before read)
-["xelatex"] 1797937226.2219 "main.tex" "main.xdv" "main" 1797937229.51244 0
+["xelatex"] 1797938100.1813 "main.tex" "main.xdv" "main" 1797938103.04514 0
   "c:/texlive/2026/texmf-dist/fonts/map/fontname/texfonts.map" 1781349013 3524 cb3e574dea2d1052e39280babc910dc8 ""
   "c:/texlive/2026/texmf-dist/fonts/tfm/adobe/zapfding/pzdr.tfm" 1781354651 1528 7e12f4c0fcf5a072cebdcfbfc610f54c ""
   "c:/texlive/2026/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm" 1781346537 1004 54797486969f23fa377b128694d548df ""
@@ -159,10 +159,10 @@
   "c:/texlive/2026/texmf-var/web2c/xetex/xelatex.fmt" 1781354861 5961639 062b432d58984ebf716c8965fc1370c7 ""
   "c:/texlive/2026/texmf.cnf" 1781354697 713 e69b156964470283e0530f5060668171 ""
   "logoBK.png" 1797393166 178819 afd7dbb55c175acf3d1a0605db9537f4 ""
-  "main.aux" 1797937228 5763 d79d3dfafa6f765c41a7700c9e3414b4 "xelatex"
-  "main.out" 1797937228 5964 b5f676260eed2626a5b82541b8e5993d "xelatex"
-  "main.tex" 1797937222 55686 a97a97a8bbf77ae0f05cc684519d132f ""
-  "main.toc" 1797937228 2866 454a1fd0fecac08b9023e92e1f8fdce6 "xelatex"
+  "main.aux" 1797938101 5764 81fc3de457dc1843997816ec67d4388e "xelatex"
+  "main.out" 1797938101 5964 b5f676260eed2626a5b82541b8e5993d "xelatex"
+  "main.tex" 1797938097 56145 2ff2bab5b0c8e49df54d059d00efaeff ""
+  "main.toc" 1797938101 2865 c4b90c1330cf678852a2ba426463383a "xelatex"
   (generated)
   "main.aux"
   "main.log"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 import logging
 from pathlib import Path
 import re
@@ -22,6 +23,7 @@ from src.acoustic.openpa_scorer import (
     OpenPAWordScore,
     map_openpa_to_cefr,
 )
+from src.acoustic.segmental import is_function_word
 from src.asr.transcriber import WordTimestamp
 from src.schemas import AcousticEvidenceReport, WordPronunciationDetail
 
@@ -155,6 +157,9 @@ class PronunciationAssessor:
             )
 
         if openpa_result is not None:
+            issues, review_words = self._fuse_openpa_word_evidence(
+                report, issues, review_words, openpa_result
+            )
             cutoffs = self.openpa_config.get("minimum_total_scores", [8.5, 7.0, 5.5, 0.0])
             level = map_openpa_to_cefr(openpa_result.utterance.total, cutoffs)
             return PronunciationResult(
@@ -185,6 +190,95 @@ class PronunciationAssessor:
             review_words,
             scoring_source="segmental_proxy",
         )
+
+    def _fuse_openpa_word_evidence(
+        self,
+        report: AcousticEvidenceReport,
+        strict_issues: list[WordPronunciationDetail],
+        fallback_review: list[WordPronunciationDetail],
+        openpa_result: OpenPAResult,
+    ) -> tuple[list[WordPronunciationDetail], list[WordPronunciationDetail]]:
+        """Fuse Stage 3 KoelLabs IPA metrics with Stage 5 OpenPA word accuracy for balanced P/R."""
+        if not openpa_result.words or not report.words:
+            return strict_issues, fallback_review
+
+        cfg = self.openpa_config
+        e_min = float(cfg.get("fusion_edit_ratio_min", 0.33))
+        o_max = float(cfg.get("fusion_openpa_word_max", 8.8))
+        o_low_max = float(cfg.get("fusion_low_openpa_word_max", 8.0))
+        o_low_e_min = float(cfg.get("fusion_low_openpa_edit_min", 0.20))
+        hi_e_min = float(cfg.get("fusion_high_edit_ratio_min", 0.55))
+        hi_gop_max = float(cfg.get("fusion_high_edit_gop_max", -2.5))
+        rev_o_max = float(cfg.get("review_openpa_word_max", 9.0))
+
+        openpa_tokens = [re.sub(r"[^a-z']", "", ow.word.lower()) for ow in openpa_result.words]
+        report_tokens = [re.sub(r"[^a-z']", "", rw.word.lower()) for rw in report.words]
+        openpa_by_rep: dict[int, OpenPAWordScore] = {}
+        matcher = SequenceMatcher(None, openpa_tokens, report_tokens, autojunk=False)
+        for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+            if tag == "equal":
+                for o_idx, r_idx in zip(range(i1, i2), range(j1, j2)):
+                    openpa_by_rep[r_idx] = openpa_result.words[o_idx]
+
+        fused_issues = list(strict_issues)
+        issue_spans = {(w.start_sec, w.end_sec) for w in fused_issues}
+        review_candidates: list[tuple[float, WordPronunciationDetail]] = []
+
+        for r_idx, matched in enumerate(report.words):
+            tok = report_tokens[r_idx]
+            if (matched.start_sec, matched.end_sec) in issue_spans:
+                continue
+            if not tok or len(tok) < 3 or is_function_word(matched.word):
+                continue
+            if len(matched.canonical_ipa.split()) < 3 or matched.asr_confidence < 0.80:
+                continue
+
+            edit = matched.phone_edit_ratio
+            ow = openpa_by_rep.get(r_idx)
+            o_acc = ow.accuracy if ow is not None else None
+
+            joint_confirmed = (
+                (edit is not None and o_acc is not None and edit >= e_min and o_acc <= o_max)
+                or (edit is not None and o_acc is not None and edit >= o_low_e_min and o_acc <= o_low_max)
+                or (o_acc is None and edit is not None and edit >= hi_e_min and matched.gop_score <= hi_gop_max)
+            )
+            if joint_confirmed:
+                severity = "high" if (o_acc is not None and o_acc <= 7.5) or (edit is not None and edit >= 0.65) else "medium"
+                score_note = f"OpenPA {o_acc:.1f}/10, " if o_acc is not None else ""
+                promoted = matched.model_copy(
+                    update={
+                        "error_type": "multiple",
+                        "severity": severity,
+                        "error_detail": f"Sai khác đa âm vị ({score_note}edit={edit:.2f})",
+                    }
+                )
+                fused_issues.append(promoted)
+                issue_spans.add((matched.start_sec, matched.end_sec))
+            elif o_acc is not None and o_acc <= rev_o_max:
+                enriched = matched.model_copy(
+                    update={"error_detail": f"OpenPA word accuracy {o_acc:.1f}/10"}
+                )
+                review_candidates.append((o_acc, enriched))
+
+        fused_issues.sort(key=lambda w: w.start_sec)
+        review_candidates.sort(key=lambda item: item[0])
+        merged_review: list[WordPronunciationDetail] = []
+        seen_words: set[str] = set()
+        for _, detail in review_candidates:
+            norm = re.sub(r"[^a-z']", "", detail.word.lower())
+            if norm in seen_words:
+                continue
+            seen_words.add(norm)
+            merged_review.append(detail)
+            if len(merged_review) >= 3:
+                break
+        if not merged_review:
+            merged_review = [
+                w for w in fallback_review
+                if (w.start_sec, w.end_sec) not in issue_spans
+                and not is_function_word(w.word)
+            ][:3]
+        return fused_issues, merged_review
 
     def _normalize_audio(self, source: str | Path, target: Path) -> None:
         command = [

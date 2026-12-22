@@ -21,7 +21,8 @@ _PHONEME_CHECKPOINT = "KoelLabs/xlsr-english-01"
 _LEGACY_ESPEAK_CHECKPOINT = "facebook/wav2vec2-lv-60-espeak-cv-ft"
 _MIN_ASR_CONFIDENCE = 0.80
 _MIN_PHONE_POSTERIOR = 0.55
-_MIN_SUBSTITUTION_POSTERIOR = 0.85
+_MIN_SUBSTITUTION_POSTERIOR = 0.78
+_MIN_SUBSTITUTION_TRIM_POSTERIOR = 0.70
 _MIN_DELETION_ANCHOR_POSTERIOR = 0.70
 _MAX_DELETION_TARGET_POSTERIOR = 0.15
 _MIN_CONTEXT_WORD_SECONDS = 0.08
@@ -58,6 +59,14 @@ _LOW_FL_SUBSTITUTIONS = frozenset({
     ("θ", "s"), ("θ", "t"), ("θ", "f"),
     ("ð", "d"), ("ð", "z"), ("ð", "v"),
     ("ɹ", "l"), ("l", "ɹ"),
+})
+# Close dialectal / unstressed vowel pairs (US cot-caught merger & schwa reduction)
+# excluded from vowel substitution diagnoses to avoid accent false positives.
+_IGNORED_VOWEL_PAIRS = frozenset({
+    ("ə", "ʌ"), ("ʌ", "ə"),
+    ("ə", "ɪ"), ("ɪ", "ə"),
+    ("ə", "ʊ"), ("ʊ", "ə"),
+    ("ɑ", "ɔ"), ("ɔ", "ɑ"),
 })
 # Broad English phone normalization covering both facebook/wav2vec2-*-espeak-cv-ft
 # and all 75 non-special IPA tokens of KoelLabs/xlsr-english-01 (narrow diacritics,
@@ -215,17 +224,25 @@ def _fit_pronunciation(
         ):
             return expected, "none", None
 
-    # Conservative single-phone consonant substitution on unambiguous words.
-    if len(variants) == 1 and len(spoken) >= 3:
-        expected = next(iter(variants))
-        if len(expected) == len(spoken):
+    # Conservative single-phone consonant or high-contrast vowel substitution.
+    if len(spoken) >= 3:
+        for expected in sorted(variants):
+            if len(expected) != len(spoken):
+                continue
             changed = [
                 index for index, (target, heard) in enumerate(zip(expected, spoken))
                 if not _phones_match(target, heard)
             ]
             if len(changed) == 1:
                 index = changed[0]
-                if expected[index] in _CONSONANTS and spoken[index] in _ALL_CONSONANTS:
+                target, heard = expected[index], spoken[index]
+                same_consonant = target in _CONSONANTS and heard in _ALL_CONSONANTS
+                contrastive_vowel = (
+                    target in _VOWELS
+                    and heard in _VOWELS
+                    and (target, heard) not in _IGNORED_VOWEL_PAIRS
+                )
+                if same_consonant or contrastive_vowel:
                     return expected, "substitution", index
 
     # Controlled final-consonant deletion (high functional load across L2 learners):
@@ -383,6 +400,8 @@ class SegmentalAnalyzer:
         severity: Literal["none", "low", "medium", "high"] = "none"
 
         if error_type == "substitution" and changed is not None:
+            if is_function_word(word.word):
+                return None
             heard = phones[changed]
             expected_ids = self._ids_by_phone.get(expected[changed])
             if heard.from_compound_token or heard.posterior < _MIN_SUBSTITUTION_POSTERIOR or not expected_ids:
@@ -397,7 +416,7 @@ class SegmentalAnalyzer:
                 not self._reliable(check)
                 or tuple(phone.symbol for phone in check) != spoken
                 or check[changed].from_compound_token
-                or check[changed].posterior < _MIN_SUBSTITUTION_POSTERIOR
+                or check[changed].posterior < _MIN_SUBSTITUTION_TRIM_POSTERIOR
             ):
                 return None
 
@@ -558,9 +577,16 @@ class SegmentalAnalyzer:
             bounded_word = WordTimestamp(word.word, start, end, word.confidence)
             detail = None
             if end - start >= _MIN_DIAGNOSTIC_WORD_SECONDS:
-                pad_end = min(len(mono), end_sample + round(0.08 * _SAMPLE_RATE))
+                next_start = words[index + 1].start_sec if index + 1 < len(words) else duration
+                # Dynamic right padding: Whisper frequently ends phrase-final words 100-240ms
+                # early before pauses; extend up to min(next_start, end + 0.25s) to prevent
+                # false final-consonant deletions and recover clipped word endings.
+                pad_end_sec = min(duration, max(end + 0.08, min(next_start, end + 0.25)))
+                pad_end = round(pad_end_sec * _SAMPLE_RATE)
                 padded_clip = mono[start_sample:pad_end]
                 detail = self._analyze_slice(clip, bounded_word, variants, padded_clip=padded_clip)
+                if detail is None and next_start - end >= 0.06 and len(padded_clip) > len(clip):
+                    detail = self._analyze_slice(padded_clip, bounded_word, variants)
 
             if self.include_acoustic_coverage:
                 block = (start_sample + end_sample) // (2 * _CONTEXT_WINDOW_SAMPLES)

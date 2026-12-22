@@ -23,6 +23,11 @@ from src.schemas import AcousticEvidenceReport, ExaminerOutput, LoRAScoreResult,
 MOCK_DIR = ROOT_DIR / "tests" / "mocks"
 LOGGER = logging.getLogger(__name__)
 AUDIO_FORMATS = {"wav": "audio/wav", "mp3": "audio/mpeg", "m4a": "audio/mp4", "flac": "audio/flac"}
+_WORD_PUNCT = ' ".,!?;:()[]“”'
+
+
+def _clean_word(word: str) -> str:
+    return word.strip(_WORD_PUNCT) or word
 
 
 def _play_word(audio: bytes, extension: str, issue: WordPronunciationDetail) -> bytes:
@@ -111,31 +116,41 @@ def render_live() -> None:
         st.caption(assessment.reason)
 
     issues = sorted(assessment.issues, key=lambda issue: issue.start_sec)
-    words_to_play = issues or assessment.review_words
-    if words_to_play:
-        st.subheader("Lỗi phát âm nghi ngờ" if issues else "Từ nên nghe lại")
-        if not issues:
-            st.caption("Có khác biệt âm học ở các từ này. Hãy nghe lại để kiểm tra từ và cách phát âm.")
+    review_words = sorted(assessment.review_words, key=lambda word: word.start_sec)
+    if issues:
+        st.subheader("Lỗi phát âm nghi ngờ (Tầng 3 — KoelLabs IPA)")
         rows = []
-        for word in words_to_play:
-            clean_word = word.word.strip(" \".,!?;:()[]“”") or word.word
-            row = {
-                "Từ": clean_word,
+        for word in issues:
+            rows.append({
+                "Từ": _clean_word(word.word),
                 "Thời gian (giây)": f"{word.start_sec:.2f}–{word.end_sec:.2f}",
-            }
-            if issues:
-                row["IPA mục tiêu"] = f"/{word.canonical_ipa}/"
-                row["IPA quan sát"] = f"[{word.spoken_ipa}]" if word.spoken_ipa else "∅"
-                row["Mức độ"] = word.severity
-                row["Chi tiết"] = word.error_detail or word.error_type
-            rows.append(row)
+                "IPA mục tiêu": f"/{word.canonical_ipa}/",
+                "IPA quan sát": f"[{word.spoken_ipa}]" if word.spoken_ipa else "∅",
+                "Mức độ": word.severity,
+                "Chi tiết": word.error_detail or word.error_type,
+            })
         st.table(rows)
+
+    if review_words:
+        st.subheader("Từ nên nghe lại (OpenPA & sai khác âm học)")
+        st.caption("Các từ nội dung có điểm phát âm mức từ thấp hoặc khác biệt âm học đáng chú ý. Hãy nghe lại để tự kiểm tra.")
+        review_rows = []
+        for word in review_words:
+            review_rows.append({
+                "Từ": _clean_word(word.word),
+                "Thời gian (giây)": f"{word.start_sec:.2f}–{word.end_sec:.2f}",
+                "Ghi chú": word.error_detail or (f"edit_ratio = {word.phone_edit_ratio:.2f}" if word.phone_edit_ratio is not None else ""),
+            })
+        st.table(review_rows)
+
+    words_to_play = issues + review_words
+    if words_to_play:
         selected = st.selectbox(
             "Nghe lại từng từ",
             range(len(words_to_play)),
             index=None,
             placeholder="Chọn từ và mốc thời gian",
-            format_func=lambda index: f"{words_to_play[index].word} ({words_to_play[index].start_sec:.2f} giây)",
+            format_func=lambda index: f"{_clean_word(words_to_play[index].word)} ({words_to_play[index].start_sec:.2f} giây)",
             key=f"live_word_{extension}_{clip_id[1]}",
         )
         if selected is not None:

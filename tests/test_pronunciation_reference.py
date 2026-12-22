@@ -142,11 +142,55 @@ def test_local_feedback_grounds_openpa_ipa_and_prosody(monkeypatch):
     issues = [word for word in report.words if word.error_type != "none"]
     openpa = OpenPAUtteranceScore(accuracy=7.6, fluency=8.0, prosodic=5.8, total=7.1)
 
-    # Ensure deterministic fallback without requiring local Ollama server in unit tests.
+    # Ensure deterministic fallback without requiring local Ollama or HF weights in unit tests.
     monkeypatch.setattr("src.llm.local_feedback._ollama_select_choices", lambda *args, **kwargs: None)
+    monkeypatch.setattr("src.llm.local_feedback._hf_select_choices", lambda *args, **kwargs: None)
     text = generate_feedback(issues, prosody=report.prosody, openpa=openpa)
 
     assert "Tổng quan OpenPA" in text
     assert "Ngữ điệu & nhịp điệu (5.8/10)" in text
     assert "Ngữ điệu (Praat)" in text
     assert issues[0].word in text
+
+
+def test_stage3_openpa_fusion_promotes_multi_phone_content_errors():
+    fixture = Path(__file__).parent / "mocks" / "sample_evidence.json"
+    report = AcousticEvidenceReport.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
+    updated_words = []
+    target_word = None
+    for w in report.words:
+        if w.error_type == "none" and len(w.word) >= 4 and target_word is None:
+            target_word = w.word
+            updated_words.append(
+                w.model_copy(
+                    update={
+                        "canonical_ipa": "k ʌ m f t ə b ə l",
+                        "spoken_ipa": "k ʌ m f ə b ə",
+                        "phone_edit_ratio": 0.45,
+                        "asr_confidence": 0.95,
+                    }
+                )
+            )
+        else:
+            updated_words.append(w.model_copy(update={"phone_edit_ratio": 0.10}))
+    assert target_word is not None
+    report_ok = report.model_copy(update={"words": updated_words})
+    openpa_res = OpenPAResult(
+        transcript=report.transcript,
+        utterance=OpenPAUtteranceScore(accuracy=7.2, fluency=7.6, prosodic=7.4, total=7.3),
+        words=[
+            OpenPAWordScore(
+                word=w.word.lower(),
+                accuracy=7.2 if w.word == target_word else 9.5,
+                total=7.2 if w.word == target_word else 9.5,
+            )
+            for w in updated_words
+        ],
+    )
+
+    assessor = PronunciationAssessor(builder=Mock(), use_openpa=False)
+    result = assessor.assess_evidence(report_ok, openpa_result=openpa_res)
+    promoted = [w for w in result.issues if w.word == target_word]
+    assert len(promoted) == 1
+    assert promoted[0].error_type == "multiple"
+    assert promoted[0].severity == "high"

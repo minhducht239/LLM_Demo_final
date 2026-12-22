@@ -19,11 +19,11 @@
 \contentsline {section}{\numberline {4}Kết quả triển khai}{9}{section.4}%
 \contentsline {subsection}{\numberline {4.1}Kết quả định lượng trên các kịch bản thực nghiệm}{9}{subsection.4.1}%
 \contentsline {paragraph}{Kịch bản 1 -- Phân tích âm vị ở Tầng 3.}{9}{section*.4}%
-\contentsline {paragraph}{Kịch bản 2 -- Chấm điểm đa khía cạnh ở Tầng 5 (\texttt {OpenPA}).}{10}{section*.5}%
-\contentsline {subsection}{\numberline {4.2}Kết quả triển khai ứng dụng trình diễn}{10}{subsection.4.2}%
-\contentsline {subsection}{\numberline {4.3}Phân tích lỗi và thảo luận}{11}{subsection.4.3}%
+\contentsline {paragraph}{Kịch bản 2 -- Chấm điểm đa khía cạnh ở Tầng 5 (\texttt {OpenPA}).}{9}{section*.5}%
+\contentsline {subsection}{\numberline {4.2}Kết quả triển khai ứng dụng trình diễn}{11}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Phân tích lỗi và thảo luận}{12}{subsection.4.3}%
 \contentsline {section}{\numberline {5}Kết luận và hướng phát triển}{12}{section.5}%
 \contentsline {subsection}{\numberline {5.1}Kết luận}{12}{subsection.5.1}%
-\contentsline {subsection}{\numberline {5.2}Hạn chế hiện tại}{12}{subsection.5.2}%
-\contentsline {subsection}{\numberline {5.3}Hướng phát triển tiếp theo}{12}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.2}Hạn chế hiện tại}{13}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}Hướng phát triển tiếp theo}{13}{subsection.5.3}%
 \contentsline {section}{Tài liệu tham khảo}{13}{section*.6}%

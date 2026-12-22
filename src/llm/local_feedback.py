@@ -5,12 +5,15 @@ from __future__ import annotations
 from collections.abc import Sequence
 from http.client import HTTPConnection, HTTPException
 import json
+import re
 
 from src.acoustic.openpa_scorer import OpenPAUtteranceScore
 from src.schemas import ProsodySummary, WordPronunciationDetail
 
 
 _MODEL = "qwen2.5:7b-instruct"
+_HF_FALLBACK_MODEL = "Qwen/Qwen2.5-3B-Instruct"
+_HF_CLIENT: dict = {}
 _SEVERITY = {"high": 3, "medium": 2, "low": 1, "none": 0}
 _PRACTICE = {
     "substitution": (
@@ -114,7 +117,7 @@ def _ollama_select_choices(
         },
         "options": {"temperature": 0, "num_ctx": 2048, "num_predict": 384},
     }
-    connection = HTTPConnection("127.0.0.1", 11434, timeout=75)
+    connection = HTTPConnection("127.0.0.1", 11434, timeout=4)
     try:
         connection.request(
             "POST",
@@ -140,10 +143,86 @@ def _ollama_select_choices(
     return practice
 
 
+def _hf_select_choices(
+    evidence: dict[str, dict],
+    choices: Sequence[tuple[str, ...]],
+    model_id: str = _HF_FALLBACK_MODEL,
+) -> list[str] | None:
+    """In-process local Qwen2.5-Instruct fallback when Ollama server is not running."""
+    if not choices:
+        return []
+    try:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        if model_id not in _HF_CLIENT:
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            dtype = torch.float16 if device == "cuda" else torch.float32
+            tok = AutoTokenizer.from_pretrained(model_id)
+            mod = AutoModelForCausalLM.from_pretrained(
+                model_id,
+                dtype=dtype,
+                device_map=device if device == "cuda" else None,
+            ).eval()
+            _HF_CLIENT[model_id] = (tok, mod)
+
+        tokenizer, model = _HF_CLIENT[model_id]
+        prompt_payload = {
+            str(idx): {
+                **evidence[str(idx)],
+                "options": {str(opt_i): opt for opt_i, opt in enumerate(opts)},
+            }
+            for idx, opts in enumerate(choices)
+        }
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "Bạn hướng dẫn người Việt luyện phát âm tiếng Anh. Với mỗi mục bằng chứng trong JSON, "
+                    "hãy chọn chỉ số '0' hoặc '1' tương ứng câu hướng dẫn phù hợp nhất trong 'options'. "
+                    'Trả về DUY NHẤT 1 đối tượng JSON dạng {"0": 0, "1": 1, ...}.'
+                ),
+            },
+            {"role": "user", "content": json.dumps(prompt_payload, ensure_ascii=False)},
+        ]
+        prompt_text = tokenizer.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
+        inputs = tokenizer(prompt_text, return_tensors="pt").to(model.device)
+        with torch.inference_mode():
+            out_ids = model.generate(
+                **inputs,
+                max_new_tokens=96,
+                do_sample=False,
+                pad_token_id=tokenizer.eos_token_id,
+            )
+        raw = tokenizer.decode(out_ids[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+        match = re.search(r"\{.*?\}", raw, flags=re.S)
+        if not match:
+            return None
+        selected = json.loads(match.group(0))
+        if not isinstance(selected, dict):
+            return None
+        result: list[str] = []
+        for idx, opts in enumerate(choices):
+            raw_choice = selected.get(str(idx))
+            if isinstance(raw_choice, (int, str)) and str(raw_choice).isdigit():
+                c_idx = int(raw_choice)
+                if 0 <= c_idx < len(opts):
+                    result.append(opts[c_idx])
+                    continue
+            return None
+        return result
+    except Exception:
+        return None
+
+
 def generate_feedback(
     issues: Sequence[WordPronunciationDetail],
     prosody: ProsodySummary | None = None,
     openpa: OpenPAUtteranceScore | None = None,
+    *,
+    allow_hf_fallback: bool = True,
 ) -> str:
     """Return grounded Vietnamese coaching combining OpenPA, IPA issues, and Praat prosody."""
     focus = sorted(
@@ -181,6 +260,8 @@ def generate_feedback(
         choices.append(_PROSODY_PRACTICE[cue_key])
 
     selected = _ollama_select_choices(evidence, choices) if choices else []
+    if selected is None and allow_hf_fallback and choices:
+        selected = _hf_select_choices(evidence, choices)
     if selected is None:
         selected = [options[0] for options in choices]
 
