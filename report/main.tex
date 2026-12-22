@@ -106,8 +106,8 @@ PCC / SRCC & Pearson / Spearman Rank Correlation & Tương quan tuyến tính / 
 PER / WER & Phoneme / Word Error Rate & Tỷ lệ lỗi âm vị / Tỷ lệ lỗi từ \\ \hline
 QWK & Quadratic Weighted Kappa & Hệ số đồng thuận Kappa trọng số bậc hai \\ \hline
 RAG & Retrieval-Augmented Generation & Sinh văn bản tăng cường truy xuất \\ \hline
+ROC-AUC & Area Under the ROC Curve & Khả năng tách hai lớp trên mọi ngưỡng (0,5 là ngẫu nhiên, 1 là tách hoàn toàn) \\ \hline
 RRF & Reciprocal Rank Fusion & Hợp nhất xếp hạng nghịch đảo \\ \hline
-SCR & Score Compression Ratio & Tỷ số độ lệch chuẩn điểm dự đoán trên điểm thật \\ \hline
 \end{tabularx}
 }\par
 
@@ -119,7 +119,11 @@ SCR & Score Compression Ratio & Tỷ số độ lệch chuẩn điểm dự đo�
 \section*{Tóm tắt}
 \addcontentsline{toc}{section}{Tóm tắt}
 
-Khi chỉ đọc văn bản từ ASR, mô hình ngôn ngữ lớn (LLM) mất hoàn toàn thông tin âm thanh nên dễ bịa đặt lỗi phát âm và lệch điểm. Đề tài xây dựng kiến trúc kết hợp tầng công cụ âm học tạo bằng chứng có kiểm soát (\texttt{faster-whisper}, căn chỉnh bắt buộc CTC trên \nolinkurl{KoelLabs/xlsr-english-01}, \texttt{OpenPA}, \texttt{Praat} và bộ lọc nhiễu bằng chứng), tầng diễn giải bằng LLM theo tiêu chí IELTS Pronunciation kèm truy hồi tri thức (4 tệp JSON cục bộ và nhánh Hybrid RAG trên Qdrant), cùng lớp kiểm tra hậu kỳ tất định bằng Python. Thực nghiệm đối chứng bốn cấu hình (\texttt{C0--C3}) trên hai mô hình \nolinkurl{Qwen2.5-1.5B-Instruct} và \nolinkurl{Qwen2.5-3B-Instruct} với 30 câu đọc \texttt{SpeechOcean762} và 17 bài nói tự do \texttt{L2-ARCTIC Suitcase} cho thấy: (1) bổ sung bằng chứng âm học nâng tương quan điểm PCC từ $-0{,}040$ lên $0{,}894$ (1,5B) và từ $0{,}462$ lên $0{,}874$ (3B), giảm bịa lỗi từ 100\% xuống 33,3\%--69,2\%; (2) áp dụng prompt có quy tắc chặt (\texttt{C2}) trên nói tự do nâng JSON hợp lệ từ 58,8\% lên 100\% và Evidence F1 từ 0,734 lên 0,990 (3B), đồng thời tách việc trích dẫn sang Python (\texttt{C3}) loại bỏ hoàn toàn khả năng bịa lỗi do thiết kế; (3) hợp nhất công cụ \texttt{KoelLabs + OpenPA} đạt Precision 66,9\% và F1 0,292 (0,357 kèm từ nên nghe lại) trên 806 từ nội dung nói tự do, đồng thời căn chỉnh bắt buộc CTC giảm từ gắn cờ mất âm cuối từ 88/103 xuống 3/19 trên 3 bản thu mẫu. Giới hạn chính của hệ thống là khoảng band IELTS tham chiếu hiện chưa được hiệu chỉnh trên nhãn chấm riêng tiêu chí Pronunciation từ giám khảo người.
+Khi chỉ đọc văn bản từ ASR, mô hình ngôn ngữ lớn (LLM) mất hoàn toàn thông tin âm thanh nên dễ bịa lỗi phát âm và chấm lệch điểm. Đề tài xây dựng hệ thống gồm ba tầng: công cụ âm học tạo và lọc bằng chứng (\texttt{faster-whisper}, \nolinkurl{KoelLabs/xlsr-english-01}, \texttt{OpenPA}, \texttt{Praat}); LLM diễn giải bằng chứng theo tiêu chí IELTS Pronunciation kèm truy hồi tri thức; và lớp kiểm tra hậu kỳ bằng Python.
+
+Bốn cấu hình \texttt{C0}--\texttt{C3} được so sánh trên \nolinkurl{Qwen2.5-1.5B-Instruct} và \nolinkurl{Qwen2.5-3B-Instruct}, với 30 câu đọc \texttt{SpeechOcean762} và 17 bài nói tự do \texttt{L2-ARCTIC Suitcase}. Thứ nhất, bằng chứng âm học nâng tương quan PCC với người chấm từ $-0{,}040$ lên $0{,}894$ (1,5B) và từ $0{,}462$ lên $0{,}874$ (3B), chủ yếu vì LLM dựa vào điểm \texttt{OpenPA} được cung cấp. Thứ hai, trên lời nói tự do, prompt có quy tắc chặt nâng Evidence F1 của mô hình 3B từ 0,734 lên 0,990, nhưng 41,2\% số bài vẫn mâu thuẫn với bằng chứng. Thứ ba, tầng công cụ phát hiện lỗi mức từ đạt Precision 66,9\% nhưng Recall chỉ 18,7\%.
+
+Giới hạn chính là khoảng band IELTS tham chiếu chưa được hiệu chỉnh trên nhãn chấm riêng tiêu chí Pronunciation của giám khảo người. Hệ thống giám khảo hoàn chỉnh trong bản demo cũng mới được kiểm thử phần mềm, chưa được đánh giá định lượng.
 
 \noindent\textbf{Từ khóa:} LLM Examiner, Evidence Grounding, Hallucination, Structured Output, Hybrid RAG, IELTS Pronunciation, OpenPA, KoelLabs.
 
@@ -162,8 +166,8 @@ Kiến trúc \texttt{Audio $\to$ ASR $\to$ Text LLM} gặp ba rào cản bản c
 \subsection{Phạm vi và đóng góp}
 \begin{itemize}
   \item \textbf{Trong phạm vi:} Đánh giá một tiêu chí duy nhất (\textit{Pronunciation}) theo khung thang IELTS Band 1--9 cho người học nói tự do thuộc nhiều tiếng mẹ đẻ khác nhau (\textit{L1-agnostic}).
-  \item \textbf{Ngoài phạm vi:} Không đánh giá từ vựng, ngữ pháp, độ mạch lạc hay tốc độ nói (thuộc tiêu chí Fluency); không thay thế giám khảo IELTS thật trong quyết định thi cử.
-  \item \textbf{Đóng góp chính:} (1) Định lượng tác động của bằng chứng âm học và mức độ ràng buộc đầu ra (\texttt{C0--C3}) trên hai mô hình mở \nolinkurl{Qwen2.5-1.5B} và \nolinkurl{Qwen2.5-3B} trên 30 câu đọc và 17 bài nói tự do (Mục 5.1--5.2); (2) Phân tích độ tin cậy của tầng công cụ âm học qua căn chỉnh bắt buộc CTC và hợp nhất \texttt{KoelLabs + OpenPA} trên 22 người nói đa L1 (Mục 5.3); (3) Triển khai hệ thống giám khảo v2 tích hợp \textbf{Evidence Card}, Hybrid RAG trên Qdrant (tách bảng 9 band sạch), kiểm tra hậu kỳ 8 luật (gồm cấm nhận xét tốc độ nói và xác thực mã tài liệu) và giao diện Web Demo 4 tab đã kiểm thử 79/79 \texttt{pytest} (Mục 3 và Mục 5.2).
+  \item \textbf{Ngoài phạm vi:} Không đánh giá từ vựng, ngữ pháp, độ mạch lạc hay tốc độ nói (thuộc tiêu chí Fluency and Coherence); không thay thế giám khảo IELTS thật trong quyết định thi cử.
+  \item \textbf{Đóng góp chính:} (1) Định lượng tác động của bằng chứng âm học và mức độ ràng buộc đầu ra (\texttt{C0}--\texttt{C3}) trên hai mô hình mở \nolinkurl{Qwen2.5-1.5B} và \nolinkurl{Qwen2.5-3B} trên 30 câu đọc và 17 bài nói tự do (Mục 5.1--5.2); (2) Phân tích độ tin cậy của tầng công cụ âm học qua căn chỉnh bắt buộc CTC và hợp nhất \texttt{KoelLabs + OpenPA} trên 17 người nói thuộc 6 nhóm L1, còn lại sau khi loại 5 trong 22 người (Mục 5.3); (3) Triển khai hệ thống giám khảo v2 tích hợp \textbf{Evidence Card}, Hybrid RAG trên Qdrant (tách bảng 9 band sạch), kiểm tra hậu kỳ 8 luật (gồm cấm nhận xét tốc độ nói và xác thực mã tài liệu) và giao diện Web Demo 4 tab đã kiểm thử 79/79 \texttt{pytest} (Mục 3 và Mục 5.2).
 \end{itemize}
 
 % =========================================================================
@@ -219,7 +223,7 @@ Khoảng trống mà ba câu hỏi nghiên cứu ở Bảng~\ref{tab:rqs} nhắm
 \section{Phương pháp đề xuất}
 
 \subsection{Tổng quan kiến trúc}
-Hình~\ref{fig:arch} trình bày kiến trúc hai pha của hệ thống. Để dễ theo dõi, xét một bản thu ví dụ xuyên suốt mục này là \nolinkurl{suitcase_hjk.wav} (68,7 giây, 128 từ được chấm): bản thu đi qua Pha A để tách văn bản, căn chỉnh âm vị, tính điểm \texttt{OpenPA} ($7{,}14/10$), trích xuất cao độ/khoảng dừng và lọc ra 3 mẫu lỗi xác nhận (\texttt{P1--P3}) cùng 2 từ nên nghe lại; sau đó đi qua Pha B để dựng \textbf{Evidence Card}, truy hồi mô tả Band 6--8 và hướng dẫn giám khảo, sinh nhận xét tiếng Việt theo 6 chỉ báo và qua hậu kiểm 8 luật trước khi chốt Band 6,5 (trong khoảng tham chiếu 6,0--7,0).
+Hình~\ref{fig:arch} trình bày kiến trúc hai pha của hệ thống. Để dễ theo dõi, xét một bản thu ví dụ xuyên suốt mục này là \nolinkurl{suitcase_hjk.wav} (68,7 giây, 128 từ được chấm): bản thu đi qua Pha A để tách văn bản, căn chỉnh âm vị, tính điểm \texttt{OpenPA} ($7{,}14/10$), trích xuất cao độ/khoảng dừng và lọc ra 3 mẫu lỗi xác nhận (\texttt{P1}--\texttt{P3}) cùng 2 từ nên nghe lại; sau đó đi qua Pha B để dựng \textbf{Evidence Card}, truy hồi mô tả Band 6--8 và hướng dẫn giám khảo, sinh nhận xét tiếng Việt theo 6 chỉ báo và qua hậu kiểm 8 luật trước khi chốt Band 6,5 (khoảng gợi ý 6,0--7,0, quy đổi từ điểm \texttt{OpenPA} theo Phụ lục C).
 
 \begin{figure}[htbp]
 \centering
@@ -263,39 +267,41 @@ Bảng~\ref{tab:phase-a-steps} tóm tắt các bước xử lý của Pha A trư
 \hline
 \rowcolor{black!8} \textbf{Bước} & \textbf{Công cụ} & \textbf{Đầu ra chính} \\ \hline
 Chuẩn hóa, ASR & FFmpeg, \texttt{faster-whisper base} + VAD & Audio mono 16 kHz, transcript, độ tin cậy và mốc thời gian thô từng từ. \\ \hline
-Căn chỉnh âm vị & \nolinkurl{KoelLabs/xlsr-english-01} [13], Viterbi CTC forced alignment & Biên từ hiệu chỉnh theo tín hiệu âm học, chuỗi IPA quan sát và \texttt{phone\_edit\_ratio}. \\ \hline
+Căn chỉnh âm vị & \nolinkurl{KoelLabs/xlsr-english-01} [13], Viterbi CTC forced alignment & Biên từ hiệu chỉnh theo tín hiệu âm học, chuỗi IPA quan sát và \texttt{phone\_edit\_ratio}: số phép thay, xóa, chèn chia cho độ dài chuỗi dài hơn (0 là khớp hoàn toàn). \\ \hline
 Chấm điểm & \texttt{OpenPA} (\nolinkurl{fuann/openpa}) [12], chia đoạn $\le 28\text{ s}$ & 4 điểm mức câu (\textit{accuracy, fluency, prosodic, total}) và điểm mức từ, thang 0--10. \\ \hline
 Nhịp và ngữ điệu & \texttt{Praat} [9] & Biến thiên cao độ $F_0$ ($\sigma_{st}$), tần suất và độ dài trung bình khoảng dừng ($\ge 0{,}25\text{ s}$). \\ \hline
-Lọc bằng chứng & Luật Python (\nolinkurl{evidence_filter.py}) & Tách thành lỗi xác nhận, từ nên nghe lại và nhiễu bị loại bỏ. \\ \hline
+Hợp nhất và lọc bằng chứng & Luật Python (\nolinkurl{pronunciation.py}, \nolinkurl{evidence_filter.py}) & Tách thành lỗi xác nhận, từ nên nghe lại và nhiễu bị loại bỏ. \\ \hline
 \end{tabularx}
 }
 \end{table}
 
-Trong bước lọc bằng chứng, hệ thống áp dụng bốn luật tuần tự với các ngưỡng do nhóm lựa chọn từ khảo sát thực nghiệm trên tập phát triển (chi tiết ngưỡng ở Phụ lục B): (1) loại bỏ (\texttt{drop}) sai khác chỉ nằm ở các cặp nguyên âm trung tính tải chức năng thấp (/ə/$\leftrightarrow$/ʌ/, /ə/$\leftrightarrow$/ɪ/, /ɚ/$\leftrightarrow$/ə/) khi còn tối đa 1 phép sửa phụ; (2) hạ xuống nghe lại (\texttt{review}) nếu độ tin cậy ASR $< 0{,}90$ nhằm tránh quy lỗi nhận dạng cho người nói; (3) hạ xuống \texttt{review} với từ ngắn $\le 2$ âm vị bị gắn lược âm vì dễ ảnh hưởng bởi nối âm; và (4) hạ xuống \texttt{review} khi hai công cụ mâu thuẫn mạnh (\texttt{OpenPA} từ $\ge 8{,}0/10$ nhưng \texttt{phone\_edit\_ratio} $\ge 0{,}50$).
+\textbf{Hợp nhất hai công cụ.} Danh sách lỗi được gộp từ hai nguồn. Nguồn thứ nhất (\texttt{strict\_only}) chỉ gồm các lỗi mà riêng tầng \texttt{KoelLabs} xác nhận theo ngưỡng chặt. Nguồn thứ hai bổ sung các từ nội dung dài từ 3 âm vị, có độ tin cậy ASR $\ge 0{,}90$, mà cả hai công cụ cùng nghi ngờ: \texttt{phone\_edit\_ratio} $\ge 0{,}20$ và điểm từ của \texttt{OpenPA} $\le 8{,}0/10$. Các từ chưa đủ điều kiện nhưng có điểm \texttt{OpenPA} $\le 9{,}0$ được xếp vào nhóm nên nghe lại, tối đa 3 từ mỗi bài. Các ngưỡng này do nhóm lựa chọn.
+
+\textbf{Lọc bằng chứng.} Bốn luật sau được áp dụng tuần tự (lý do của từng luật ở Phụ lục B): (1) loại bỏ (\texttt{drop}) sai khác chỉ nằm ở các cặp nguyên âm trung tính tải chức năng thấp (/ə/$\leftrightarrow$/ʌ/, /ə/$\leftrightarrow$/ɪ/, /ɚ/$\leftrightarrow$/ə/) khi còn tối đa 1 phép sửa phụ; (2) hạ xuống nghe lại (\texttt{review}) nếu độ tin cậy ASR $< 0{,}90$ nhằm tránh quy lỗi nhận dạng cho người nói; (3) hạ xuống \texttt{review} với từ ngắn $\le 2$ âm vị bị gắn lược âm vì dễ ảnh hưởng bởi nối âm; và (4) hạ xuống \texttt{review} khi hai công cụ mâu thuẫn mạnh (\texttt{OpenPA} từ $\ge 8{,}0/10$ nhưng \texttt{phone\_edit\_ratio} $\ge 0{,}50$).
 
 \subsection{Evidence Card}
-Hàm \nolinkurl{build_evidence_card()} chuyển đầu ra Pha A thành một thẻ văn bản XML ngắn gọn. Dưới đây là bản rút gọn thẻ thật của clip ví dụ \nolinkurl{suitcase_hjk.wav}:
+Hàm \nolinkurl{build_evidence_card()} chuyển đầu ra Pha A thành một thẻ văn bản XML ngắn gọn. Dưới đây là bản rút gọn thẻ của clip ví dụ \nolinkurl{suitcase_hjk.wav}. Trong thẻ, \texttt{multi\_phone} là từ sai khác ở nhiều âm vị cùng lúc, \texttt{sub:x>y} là âm \textit{x} bị thay bằng \textit{y}, và \texttt{FL} (\textit{functional load}) là mức ảnh hưởng của lỗi tới khả năng phân biệt nghĩa của từ.
 
 \noindent{\footnotesize\ttfamily
 <candidate\_report id="suitcase\_hjk" duration="68.7s" scored\_words="128">\\
-SCORE\_ANCHOR: OpenPA total 7.1 (acc 7.9, flu 7.2, pro 7.1) | Band goi y: 6.0--7.0\\
+SCORE\_ANCHOR: OpenPA total 7.1 (acc 7.9, flu 7.2, pro 7.1) | Band gợi ý: 6.0–7.0\\
 CONFIRMED\_PATTERNS:\\
-\hspace*{0.35cm}P1 multi\_phone | suitcase [40.08--41.00s], wrong [54.18--54.40s], suitcase [67.66--68.04s] (lap 3, FL=high)\\
-\hspace*{0.35cm}P2 sub:\textnormal{/ʌ/>/ɑ/} | rush [34.26--34.68s] \textnormal{/ɹ ʌ ʃ/$\to$[ɹ ɑ ʃ]} (lap 1, FL=medium)\\
-\hspace*{0.35cm}P3 sub:\textnormal{/ə/>/æ/} | woman [61.54--61.94s] \textnormal{/w ʊ m ə n/$\to$[w ʊ m æ n]} (lap 1, FL=low)\\
+\hspace*{0.35cm}P1 multi\_phone | suitcase [40.08–41.00s], wrong [54.18–54.40s], suitcase [67.66–68.04s] (lặp 3, FL=high)\\
+\hspace*{0.35cm}P2 sub:\textnormal{/ʌ/>/ɑ/} | rush [34.26–34.68s] \textnormal{/ɹ ʌ ʃ/$\to$[ɹ ɑ ʃ]} (lặp 1, FL=medium)\\
+\hspace*{0.35cm}P3 sub:\textnormal{/ə/>/æ/} | woman [61.54–61.94s] \textnormal{/w ʊ m ə n/$\to$[w ʊ m æ n]} (lặp 1, FL=low)\\
 REVIEW\_ONLY: rushed [41.60s] (OpenPA 8.3/10 vs edit 1.00); got [45.82s] (OpenPA 8.8/10)\\
-PROSODY: pauses 9 lan (7.9/phut -> P50--P75), TB 0.58s -> P10--P25 | f0\_std 4.17 st -> P50--P75\\
-DATA\_QUALITY: asr\_conf 0.91 | KHONG danh gia tu vung, ngu phap hay toc do noi\\
+PROSODY: ngừng 9 lần (7.9/phút -> P50–P75), TB 0.58s -> P10–P25 | f0\_std 4.17 st -> P50–P75\\
+DATA\_QUALITY: asr\_conf 0.91 | KHÔNG đánh giá từ vựng, ngữ pháp hay tốc độ nói\\
 </candidate\_report>
 }\par\smallskip
 
-Việc tách \texttt{CONFIRMED\_PATTERNS} khỏi \texttt{REVIEW\_ONLY} buộc LLM chỉ được kết luận lỗi đối với các mục có đồng thuận tín hiệu, còn các từ mâu thuẫn chỉ gợi ý người học nghe lại. Chỉ số tốc độ nói (\texttt{speech\_rate\_wpm}, \texttt{articulation\_rate\_sps}) được loại khỏi thẻ để tránh LLM nhận xét ngoài phạm vi Pronunciation.
+Việc tách \texttt{CONFIRMED\_PATTERNS} khỏi \texttt{REVIEW\_ONLY} buộc LLM chỉ được kết luận lỗi đối với các mục có đồng thuận tín hiệu, còn các từ mâu thuẫn chỉ gợi ý người học nghe lại. Chỉ số tốc độ nói (\texttt{speech\_rate\_wpm}, \texttt{articulation\_rate\_sps}) được loại khỏi thẻ để tránh LLM nhận xét ngoài phạm vi Pronunciation. Ký hiệu \texttt{P10}--\texttt{P75} ở dòng \texttt{PROSODY} là phân vị so với 17 bài \texttt{Suitcase}, khác với mã lỗi \texttt{P1}--\texttt{P5}.
 
 \subsection{Truy hồi tri thức}
 Hệ thống hỗ trợ hai nhánh truy hồi tri thức theo cùng giao diện \nolinkurl{src/rag/retriever.py}:
 \begin{itemize}
   \item \textbf{Nhánh cục bộ tất định (mặc định khi ngoại tuyến và trong các bài kiểm thử):} Tra cứu chính xác theo khóa trên 4 tệp JSON trong \nolinkurl{data/rag_kb/}: mô tả Band 1--9 diễn đạt lại theo 6 chỉ báo (\nolinkurl{ielts_band_descriptors.json}), phân vị nhịp điệu (\nolinkurl{prosody_norms.json}), mẹo phát âm và cặp tối thiểu tra theo \texttt{error\_pattern} (\nolinkurl{pattern_notes.json}), và 6 mẫu văn phong tham khảo trung lập (\nolinkurl{anchors.json}).
-  \item \textbf{Nhánh Hybrid RAG trên Qdrant (tùy chọn khi cấu hình Qdrant Cloud + OpenAI Embedding):} Nạp hai tài liệu PDF IELTS gốc vào collection \nolinkurl{ielts_pronunciation_chunks} (198 chunks, \texttt{text-embedding-3-small} 1024 chiều). Để tránh lỗi cắt ngang bảng 4 cột và dính câu chữ cột Fluency/Grammar, tệp \textit{IELTS Speaking Band Descriptors} [10] được tách riêng cột Pronunciation cho từng mức Band 1--9 bằng bộ đọc bảng \texttt{pymupdf} (\textbf{9 chunk sạch}, \texttt{doc\_type = "band\_descriptor"}), còn báo cáo 46 trang của Yates et al. [11] được chia đoạn \texttt{chunk\_size = 1000, overlap = 100} (\textbf{189 chunks}, \texttt{doc\_type = "examiner\_guideline"}). Khi chấm bài, hệ thống kéo trực tiếp các band kề nhau (với band lẻ 3, 5, 7 tự kéo đủ cả hai band chẵn hai bên) và top-2 đoạn hướng dẫn bằng tìm kiếm lai Dense + BM25 RRF ($k=60$), gắn mã ngắn \texttt{D1..Dk} vào khối \texttt{<rag\_references>} thay cho \texttt{<rubric>} JSON tĩnh.
+  \item \textbf{Nhánh Hybrid RAG trên Qdrant (tùy chọn khi cấu hình Qdrant Cloud + OpenAI Embedding):} Nạp hai tài liệu PDF IELTS gốc vào collection \nolinkurl{ielts_pronunciation_chunks} (198 chunks, \texttt{text-embedding-3-small} 1024 chiều). Để tránh lỗi cắt ngang bảng 4 cột và dính câu chữ cột Fluency/Grammar, tệp \textit{IELTS Speaking Band Descriptors} [10] được tách riêng cột Pronunciation cho từng mức Band 1--9 bằng bộ đọc bảng \texttt{pymupdf} (\textbf{9 chunk sạch}, \texttt{doc\_type = "band\_descriptor"}), còn báo cáo 46 trang của Yates et al. [11] được chia đoạn \texttt{chunk\_size = 1000, overlap = 100} (\textbf{189 chunks}, \texttt{doc\_type = "examiner\_guideline"}). Khi chấm bài, hệ thống lấy mô tả của các band nằm trong khoảng gợi ý. Vì IELTS mô tả các band 3, 5 và 7 dựa trên hai band liền kề (ví dụ band 7 gồm đặc điểm của band 6 và một phần của band 8), hệ thống lấy thêm band kề khi khoảng gợi ý bắt đầu hoặc kết thúc ở một band lẻ. Hệ thống cũng lấy 2 đoạn hướng dẫn phù hợp nhất bằng tìm kiếm lai Dense + BM25 RRF ($k=60$), rồi gắn mã ngắn \texttt{D1..Dk} vào khối \texttt{<rag\_references>} thay cho \texttt{<rubric>} JSON tĩnh.
 \end{itemize}
 
 \subsection{LLM giám khảo}
@@ -306,10 +312,10 @@ Hàm \nolinkurl{build_examiner_user_prompt()} ghép các khối ngữ cảnh the
   &\;\to\; \texttt{<anchor\_examples>} \;\to\; \texttt{<candidate\_report>} \;\to\; \texttt{<task>}.
 \end{aligned}
 \]
-Đặt dữ liệu thí sinh ngay trước lệnh nhiệm vụ giúp giảm tình trạng nhầm lẫn thông tin từ mẫu tham khảo. Lược đồ đầu ra \texttt{IELTSExaminerOutput} yêu cầu đánh giá đủ 6 \textit{key indicators}, chọn \texttt{pronunciation\_band} (bội số 0,5) trong khoảng gợi ý, và chỉ trả mã định danh ngắn \texttt{evidence\_ids} (\texttt{P1..Pn}) cùng \texttt{doc\_ids} / \texttt{rag\_citations} (\texttt{D1..Dk}); Python ánh xạ ngược \texttt{doc\_id} sang đúng tên tài liệu và số trang. Chi tiết prompt được trình bày ở Phụ lục A.
+Đặt dữ liệu thí sinh ngay trước lệnh nhiệm vụ giúp giảm tình trạng nhầm lẫn thông tin từ mẫu tham khảo. Lược đồ đầu ra \texttt{IELTSExaminerOutput} yêu cầu đánh giá đủ 6 \textit{key indicators}, chọn \texttt{pronunciation\_band} (bội số 0,5) lệch không quá 0,5 ngoài khoảng gợi ý (ví dụ khoảng 6,0--7,0 cho phép chọn từ 5,5 đến 7,5), và chỉ trả mã định danh ngắn \texttt{evidence\_ids} (\texttt{P1..Pn}) cùng \texttt{doc\_ids} / \texttt{rag\_citations} (\texttt{D1..Dk}); Python ánh xạ ngược \texttt{doc\_id} sang đúng tên tài liệu và số trang. Chi tiết prompt được trình bày ở Phụ lục A.
 
 \subsection{Kiểm tra hậu kỳ}
-Lớp hậu kiểm \nolinkurl{src/llm/validate.py} kiểm định 8 luật tất định trên phản hồi của LLM trước khi hiển thị (Bảng~\ref{tab:b4-rules}). Nếu lần gọi đầu vi phạm, hệ thống phản hồi danh sách lỗi cụ thể và gọi lại LLM một lần tại nhiệt độ $T=0$; sau lần thử lại, các lỗi có thể làm sạch (từ/timestamp lạ, mã lỗi thừa, band lệch biên) được chuẩn hóa an toàn, còn trường hợp vẫn rò rỉ anchor sẽ tự động chuyển về đầu ra quy tắc cục bộ.
+Lớp hậu kiểm \nolinkurl{src/llm/validate.py} kiểm định 8 luật tất định trên phản hồi của LLM trước khi hiển thị (Bảng~\ref{tab:b4-rules}). Nếu lần gọi đầu vi phạm, hệ thống phản hồi danh sách lỗi cụ thể và gọi lại LLM một lần tại nhiệt độ $T=0$; sau lần thử lại, các lỗi có thể làm sạch (từ/timestamp lạ, mã lỗi thừa, band lệch biên) được Python tự sửa. Nếu lần gọi lại vẫn sao chép mẫu tham khảo (\textit{anchor}), hệ thống dùng đầu ra dựng sẵn bằng luật cục bộ. Các vi phạm không tự sửa được (luật 6, 7 và thiếu trích dẫn ở luật 8) được ghi lại cùng kết quả.
 
 \begin{table}[htbp]
 \centering
@@ -323,20 +329,22 @@ Lớp hậu kiểm \nolinkurl{src/llm/validate.py} kiểm định 8 luật tất
 2 & \nolinkurl{invalid_evidence_ids} & Mọi \texttt{evidence\_ids} và \texttt{priority\_patterns} tồn tại trong \texttt{CONFIRMED\_PATTERNS}. & Retry $T=0$; xóa ID không hợp lệ. \\ \hline
 3 & \nolinkurl{unknown_timestamps} / \nolinkurl{unknown_words} & Mọi mốc giây và từ đặt trong ngoặc kép ở \texttt{feedback\_vi} có mặt trong thẻ. & Retry $T=0$; xóa cụm lạ và sửa câu nối. \\ \hline
 4 & \texttt{anchor\_leak} & Không trùng cụm 6-gram văn xuôi với \texttt{<anchor\_examples>}. & Retry $T=0$; nếu vẫn rò rỉ, fallback cục bộ. \\ \hline
-5 & \nolinkurl{band_out_of_range} / \nolinkurl{band_range_mismatch} & \texttt{pronunciation\_band} thuộc khoảng neo $\pm 0{,}5$; \texttt{band\_range\_used} khớp thẻ. & Retry $T=0$; kẹp về biên khoảng hợp lệ. \\ \hline
+5 & \nolinkurl{band_out_of_range} / \nolinkurl{band_range_mismatch} & \texttt{pronunciation\_band} lệch không quá 0,5 ngoài khoảng gợi ý; \texttt{band\_range\_used} khớp thẻ. & Retry $T=0$; kẹp về biên khoảng hợp lệ. \\ \hline
 6 & \nolinkurl{review_claimed_as_error} & \texttt{review\_suggestions} không khẳng định mục \texttt{REVIEW\_ONLY} là lỗi chắc chắn. & Retry $T=0$; gắn cờ cảnh báo trên UI. \\ \hline
-7 & \nolinkurl{speed_comment_in_feedback} & Không chứa nhận xét tốc độ nói (\textit{tốc độ}, \texttt{wpm}, \texttt{sps}, \textit{từ/phút}, \textit{âm tiết/giây}). & Retry $T=0$; loại trừ phạm vi Fluency. \\ \hline
-8 & \nolinkurl{unknown_rag_doc_id} / \nolinkurl{missing_rag_grounding} & Mọi \texttt{doc\_id} thuộc \texttt{\{D1..Dk\}} đã truy xuất; có trích dẫn hợp lệ khi dùng Qdrant. & Retry $T=0$; xóa \texttt{doc\_id} không tồn tại. \\ \hline
+7 & \nolinkurl{speed_comment_in_feedback} & Không chứa nhận xét tốc độ nói (\textit{tốc độ}, \texttt{wpm}, \texttt{sps}, \textit{từ/phút}, \textit{âm tiết/giây}). & Retry $T=0$; nếu còn, ghi nhận vi phạm (không tự xóa). \\ \hline
+8 & \nolinkurl{unknown_rag_doc_id} / \nolinkurl{missing_rag_grounding} & Mọi \texttt{doc\_id} thuộc \texttt{\{D1..Dk\}} đã truy xuất; có trích dẫn hợp lệ khi dùng Qdrant. & Retry $T=0$; xóa \texttt{doc\_id} không tồn tại; nếu thiếu trích dẫn, ghi nhận vi phạm. \\ \hline
 \end{tabularx}
 }
 \end{table}
 
-Ví dụ thực tế một đầu ra bị chặn: khi chạy \nolinkurl{suitcase_hqtv.wav} (không có mẫu lỗi xác nhận) trên Groq \nolinkurl{openai/gpt-oss-120b}, lần sinh đầu tiên trùng 1 cụm 6-gram với mẫu tham khảo trong \texttt{anchors.json}; luật số 4 lập tức bắt \texttt{anchor\_leak}, kích hoạt \textit{retry} tại $T=0$ và chuyển về đầu ra quy tắc cục bộ an toàn với 0 vi phạm cuối.
+Ví dụ thực tế một đầu ra bị chặn: khi chạy \nolinkurl{suitcase_hqtv.wav} (không có mẫu lỗi xác nhận) trên Groq \nolinkurl{openai/gpt-oss-120b}, lần sinh đầu tiên trùng 1 cụm 6-gram với mẫu tham khảo trong \texttt{anchors.json}; luật số 4 lập tức bắt \texttt{anchor\_leak}, kích hoạt \textit{retry} tại $T=0$. Lần gọi lại vẫn vi phạm nên hệ thống dùng đầu ra dựng sẵn bằng luật cục bộ.
 
 % =========================================================================
 % 4. THIẾT LẬP THỰC NGHIỆM
 % =========================================================================
 \section{Thiết lập thực nghiệm}
+
+Phần đánh giá LLM gồm ba nhánh. \textbf{Track A} đo mức khớp với điểm người chấm trên 30 câu đọc \texttt{SpeechOcean762}. \textbf{Track B} đo mức bám bằng chứng trên 17 bài nói tự do \texttt{L2-ARCTIC Suitcase}. \textbf{Track C} đo độ ổn định của điểm khi chạy lặp 3 lần trên 12 câu của Track A. Tầng công cụ âm học được đánh giá riêng (Mục 5.3).
 
 \subsection{Dữ liệu}
 Bảng~\ref{tab:datasets} tổng hợp hai bộ dữ liệu sử dụng trong thực nghiệm.
@@ -355,14 +363,14 @@ L2-ARCTIC Suitcase [2] & 17 bài (LLM), 22 người nói (công cụ) & Bám b�
 }
 \end{table}
 
-Tiêu chí loại mẫu ở từng tập được thực hiện thống nhất: (i) trên \texttt{SpeechOcean762}, chọn ngẫu nhiên phân tầng (\texttt{seed = 42}) 30 câu người lớn ($\ge 18$ tuổi) chia đều ba vùng điểm thấp ($\le 6$), trung bình ($6$--$8$) và cao ($>8$) từ tập kiểm thử cho Track A; (ii) trên \texttt{L2-ARCTIC Suitcase} gồm 22 người nói (chia 8 người \textit{dev} và 14 người \textit{held-out} trước khi lọc), cổng thời lượng loại 4 bản thu $>90\text{ s}$ và cổng độ phủ loại 1 người nói (\texttt{rrbi}, chỉ phân tích rõ 86/192 từ dù có tỷ lệ lỗi âm vị cao nhất 33,7\%), còn lại 17 người nói (8 \textit{dev}, 9 \textit{held-out} sau khi lọc) với 806 từ nội dung căn chỉnh cho Track B và kiểm chứng công cụ.
+Mẫu được chọn và loại như sau: (i) trên \texttt{SpeechOcean762}, chọn ngẫu nhiên phân tầng (\texttt{seed = 42}) 30 câu người lớn ($\ge 18$ tuổi) chia đều ba vùng điểm thấp ($\le 6$), trung bình ($6$--$8$) và cao ($>8$) từ tập kiểm thử cho Track A; (ii) trên \texttt{L2-ARCTIC Suitcase} gồm 22 người nói, mỗi người một bài (chia 8 người \textit{dev} và 14 người \textit{held-out} trước khi lọc), cổng thời lượng loại 4 bản thu $>90\text{ s}$ và cổng độ phủ loại 1 người nói (\texttt{rrbi}, chỉ phân tích rõ 86/192 từ dù có tỷ lệ lỗi âm vị cao nhất 33,7\%), còn lại 17 người nói. Cả 5 người bị loại đều thuộc \textit{held-out}, nên tập này còn 9 người, còn \textit{dev} vẫn đủ 8. Phần còn lại có 806 từ nội dung căn chỉnh cho Track B và kiểm chứng công cụ.
 
 \subsection{Các cấu hình so sánh}
-Để tránh nhầm lẫn với mã mẫu lỗi \texttt{P1--P5} trong \textbf{Evidence Card}, bốn cấu hình thực nghiệm đối chứng (chạy trong \nolinkurl{src/eval/eval_llm_ablation.py}) được đặt tên là \texttt{C0--C3} theo Bảng~\ref{tab:configs}. Cần lưu ý rằng \texttt{C0--C3} là thực nghiệm đối chứng độc lập trên thang điểm 0--10; hệ thống giám khảo v2 (thang IELTS 1--9 trong Web Demo) được đánh giá tách riêng ở cuối Mục 5.2.
+Để tránh nhầm lẫn với mã mẫu lỗi \texttt{P1}--\texttt{P5} trong \textbf{Evidence Card}, bốn cấu hình thực nghiệm đối chứng (chạy trong \nolinkurl{src/eval/eval_llm_ablation.py}) được đặt tên là \texttt{C0}--\texttt{C3} theo Bảng~\ref{tab:configs} (trong mã nguồn, chúng lần lượt mang tên \texttt{B0}, \texttt{P1}, \texttt{P2} và \texttt{P3}). Cần lưu ý rằng \texttt{C0}--\texttt{C3} là thực nghiệm đối chứng độc lập trên thang điểm 0--10; hệ thống giám khảo v2 (thang IELTS 1--9 trong Web Demo) được đánh giá tách riêng ở cuối Mục 5.2.
 
 \begin{table}[htbp]
 \centering
-\caption{Bốn cấu hình đối chứng (\texttt{C0--C3}) và phân tách trách nhiệm giữa LLM với Python.}
+\caption{Bốn cấu hình đối chứng (\texttt{C0}--\texttt{C3}) và phân tách trách nhiệm giữa LLM với Python.}
 \label{tab:configs}
 {\small
 \begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{1.2cm}|Y|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{3.1cm}|}
@@ -370,22 +378,24 @@ Tiêu chí loại mẫu ở từng tập được thực hiện thống nhất: 
 \rowcolor{black!8} \textbf{Mã} & \textbf{LLM nhận đầu vào gì} & \textbf{Ai quyết định điểm} & \textbf{Ai chọn lỗi trích dẫn} \\ \hline
 C0 & Chỉ nhận transcript từ ASR & LLM & LLM \\ \hline
 C1 & Transcript và JSON bằng chứng âm học thô & LLM & LLM \\ \hline
-C2 & Như C1, thêm quy tắc chặt (neo điểm $\pm 0{,}5$, cấm bịa từ/IPA, ngưỡng Prosody) & LLM, bị neo quanh \texttt{OpenPA} & LLM \\ \hline
+C2 & Như C1, thêm quy tắc chặt (điểm lệch tối đa 0,5 so với \texttt{OpenPA}, cấm bịa từ/IPA, nêu rõ ngưỡng của \texttt{prosody\_alert}) & LLM, bị neo quanh \texttt{OpenPA} & LLM \\ \hline
 C3 & Danh sách phương án câu luyện tập theo lỗi & \textbf{Python} (từ \texttt{OpenPA}) & \textbf{Python} (từ công cụ) \\ \hline
 \end{tabularx}
 }
 \end{table}
 
+Ở \texttt{C0}--\texttt{C2}, LLM còn phải trả về cờ \texttt{prosody\_alert}, cho biết bài nói có vấn đề về ngữ điệu hoặc ngắt nghỉ hay không. Giá trị đúng được tính từ số liệu \texttt{Praat}: cờ bật khi giọng đều (độ lệch chuẩn $F_0$ dưới 1,8 \textit{semitone}), hoặc khi có từ 4 khoảng dừng trở lên với độ dài trung bình $\ge 0{,}7\text{ s}$.
+
 \subsection{Độ đo}
 Các độ đo sử dụng ở Mục 5 được định nghĩa cụ thể như sau:
 \begin{itemize}
-  \item \textbf{Chấm điểm APA (so với điểm người chấm trên \texttt{SpeechOcean762}):} \texttt{PCC} ($r$, tương quan tuyến tính), \texttt{MAE} $= \frac{1}{N}\sum |\hat{y}_i - y_i|$, \texttt{Bias} $= \frac{1}{N}\sum (\hat{y}_i - y_i)$, \texttt{QWK} ($\kappa_w$) và \texttt{SCR} $= \sigma(\hat{y}) / \sigma(y)$.
+  \item \textbf{Chấm điểm APA (so với điểm người chấm trên \texttt{SpeechOcean762}):} \texttt{PCC} ($r$, tương quan tuyến tính), \texttt{MAE} $= \frac{1}{N}\sum |\hat{y}_i - y_i|$, và \texttt{Bias} $= \frac{1}{N}\sum (\hat{y}_i - y_i)$ (dương nghĩa là chấm cao hơn người).
   \item \textbf{Bám bằng chứng và tính hợp lệ của LLM (so với đầu ra của tầng công cụ âm học -- lưu ý không đồng nghĩa 100\% với lỗi thật):}
   \begin{itemize}
     \item \texttt{JSON hợp lệ}: tỷ lệ bản thu phân tích được thành JSON hợp lệ trên tổng $N$ bản thu.
-    \item \texttt{Evidence Precision / Recall / F1}: khớp đúng từ, mốc thời gian và IPA giữa danh sách lỗi LLM nêu với tập lỗi do công cụ âm học đưa vào (mẫu số của Recall là tổng lỗi đầu vào, ví dụ 50 lỗi trên Track B).
+    \item \texttt{Evidence Precision / Recall / F1}: so danh sách lỗi LLM nêu với danh sách lỗi đưa vào prompt. Một lỗi được tính là khớp khi đúng từ, và đúng IPA nếu LLM có cung cấp IPA; mốc thời gian không được kiểm tra. Mỗi bài chỉ đưa vào tối đa 3 lỗi đầu tiên, nên Track B có tổng cộng 50 lỗi đầu vào. Bài vỡ JSON được tính là bỏ sót toàn bộ lỗi.
     \item \texttt{Hallucination}: $\mathrm{FP}_{\mathrm{cited}} / (\mathrm{TP}_{\mathrm{cited}} + \mathrm{FP}_{\mathrm{cited}})$, tính trên các lỗi trích xuất được từ đầu ra đọc được JSON.
-    \item \texttt{Contradiction}: tỷ lệ bài nói mà điểm LLM lệch $>1{,}5$ so với \texttt{OpenPA} hoặc cờ cảnh báo ngữ điệu mâu thuẫn với ngưỡng \texttt{Praat}.
+    \item \texttt{Contradiction}: tỷ lệ bài nói mà điểm LLM lệch $>1{,}5$ so với \texttt{OpenPA} hoặc cờ \texttt{prosody\_alert} sai so với số liệu \texttt{Praat}. Bài không phân tích được JSON cũng được tính là mâu thuẫn.
     \item \texttt{llm\_enum\_acceptance\_rate} (riêng cho \texttt{C3}): tỷ lệ câu hỏi chọn mẫu luyện tập mà LLM trả về đúng chỉ số hợp lệ mà không cần Python fallback.
     \item \texttt{Krippendorff's $\alpha$}: độ nhất quán điểm trên $K=3$ lần chạy lặp tại $T=0{,}3$ (12 mẫu phân tầng của Track A).
   \end{itemize}
@@ -393,7 +403,7 @@ Các độ đo sử dụng ở Mục 5 được định nghĩa cụ thể như s
 \end{itemize}
 
 \subsection{Môi trường}
-Thực nghiệm chạy cục bộ trên máy trạm Windows với GPU NVIDIA GeForce RTX 4060 (8 GB VRAM), Python 3.10.11, \texttt{PyTorch 2.6.0+cu124}, \texttt{transformers 4.57.6}, \texttt{peft 0.18.1}, \texttt{faster-whisper}, \texttt{qdrant-client}, \texttt{groq}, \texttt{streamlit} và \texttt{pytest}, tại commit mã nguồn \texttt{59663a9}. Hai mô hình đối chứng \texttt{C0--C3} là \nolinkurl{Qwen/Qwen2.5-1.5B-Instruct} và \nolinkurl{Qwen/Qwen2.5-3B-Instruct} [14] với \texttt{seed = 42}, $T=0{,}0$ cho Track A/B và $T=0{,}3$ cho Track C ($K=3$). Hệ thống giám khảo v2 kiểm chứng trực tuyến với Qdrant Cloud (\nolinkurl{ielts_pronunciation_chunks}) và Groq \nolinkurl{openai/gpt-oss-120b}.
+Thực nghiệm chạy cục bộ trên máy trạm Windows với GPU NVIDIA GeForce RTX 4060 (8 GB VRAM), Python 3.10.11, \texttt{PyTorch 2.6.0+cu124}, \texttt{transformers 4.57.6}, \texttt{peft 0.18.1}, \texttt{faster-whisper}, \texttt{qdrant-client}, \texttt{groq}, \texttt{streamlit} và \texttt{pytest}, tại commit mã nguồn \texttt{59663a9}. Hai mô hình đối chứng \texttt{C0}--\texttt{C3} là \nolinkurl{Qwen/Qwen2.5-1.5B-Instruct} và \nolinkurl{Qwen/Qwen2.5-3B-Instruct} [14] với \texttt{seed = 42}, $T=0{,}0$ cho Track A/B và $T=0{,}3$ cho Track C ($K=3$). Hệ thống giám khảo v2 kiểm chứng trực tuyến với Qdrant Cloud (\nolinkurl{ielts_pronunciation_chunks}) và Groq \nolinkurl{openai/gpt-oss-120b}.
 
 % =========================================================================
 % 5. KẾT QUẢ VÀ PHÂN TÍCH
@@ -401,7 +411,7 @@ Thực nghiệm chạy cục bộ trên máy trạm Windows với GPU NVIDIA GeF
 \section{Kết quả và phân tích}
 
 \subsection{Tác động của bằng chứng âm học}
-\textbf{Câu trả lời:} Bổ sung bằng chứng âm học làm điểm dự đoán của LLM sát người chấm hơn rõ rệt và xóa hiện tượng bịa đặt 100\% lỗi, nhưng với prompt tự do (\texttt{C1}) LLM vẫn tiếp tục thêm lỗi không có trong bằng chứng và mâu thuẫn với số liệu nhịp điệu.
+\textbf{Câu trả lời:} Bổ sung bằng chứng âm học làm điểm của LLM sát người chấm hơn rõ rệt và giảm tỷ lệ bịa lỗi từ 100\% xuống 33,3\%--69,2\%. Tuy nhiên, điểm này không tốt hơn đáng kể so với dùng thẳng \texttt{OpenPA}. Với prompt tự do (\texttt{C1}), LLM vẫn thêm lỗi không có trong bằng chứng, và tỷ lệ mâu thuẫn của mô hình 1,5B còn tăng từ 53,3\% lên 100\%.
 
 Bảng~\ref{tab:rq1} trình bày kết quả Track A trên 30 câu đọc người lớn \texttt{SpeechOcean762} (trong đó cần chú ý mức tăng PCC từ \texttt{C0} sang \texttt{C1} cùng tỷ lệ \texttt{Hallucination} còn lại ở \texttt{C1}).
 
@@ -417,16 +427,17 @@ Bảng~\ref{tab:rq1} trình bày kết quả Track A trên 30 câu đọc ngư�
 1,5B, C1 (có bằng chứng) & \textbf{0,894} & \textbf{0,728} & $-0{,}051$ & 33,3\% & 100,0\% \\ \hline
 3B, C0 (chỉ transcript) & 0,462 & 1,633 & $-0{,}300$ & 100,0\% & 46,7\% \\ \hline
 3B, C1 (có bằng chứng) & \textbf{0,874} & \textbf{0,787} & $+0{,}035$ & 69,2\% & 23,3\% \\ \hline
+Mốc so sánh: chỉ dùng điểm \texttt{OpenPA} & 0,887 & 0,733 & $+0{,}071$ & -- & -- \\ \hline
 \end{tabularx}
 }
 \end{table}
 
 \textbf{Giải thích và ví dụ:} Khi không có bằng chứng (\texttt{C0}), mô hình 1,5B gần như đoán điểm không tương quan ($r = -0{,}040$, khoảng tin cậy 95\% xấp xỉ $[-0{,}39; 0{,}32]$) và bịa 56/56 mục lỗi; mô hình 3B có xu hướng tăng tương quan ($r = 0{,}462$, khoảng tin cậy 95\% rộng $[0{,}12; 0{,}70]$) nhưng vẫn bịa 40/40 mục lỗi. Khi có JSON bằng chứng (\texttt{C1}), PCC nhảy lên $0{,}874$--$0{,}894$ (MAE giảm hơn một nửa còn 0,73--0,79). Tuy nhiên, do không bị ràng buộc chặt, 3B ở \texttt{C1} vẫn bịa thêm 9 lỗi ngoài 4 lỗi đầu vào (\texttt{Hallucination = 69,2\%}), còn 1,5B đặt sai cờ \texttt{prosody\_alert} trên toàn bộ 30/30 câu (\texttt{Contradiction = 100\%}).
 
-\textbf{Giới hạn phép đo:} Track A chỉ gồm 30 câu đọc ngắn và có đúng 4 lỗi mức từ do công cụ gắn cờ trên toàn tập, nên tỷ lệ \texttt{Hallucination} ở \texttt{C1} biến động mạnh theo từng lỗi bịa thêm; ngoài ra điểm \texttt{OpenPA} trong bằng chứng vốn đã có tương quan cao với nhãn người chấm trên tập kiểm thử \texttt{SpeechOcean762}.
+\textbf{Giới hạn phép đo:} Track A chỉ gồm 30 câu đọc ngắn và có đúng 4 lỗi mức từ do công cụ gắn cờ trên toàn tập, nên tỷ lệ \texttt{Hallucination} ở \texttt{C1} biến động mạnh theo từng lỗi bịa thêm. Ngoài ra, bằng chứng đưa vào \texttt{C1} đã chứa điểm \texttt{OpenPA}, và riêng điểm này đạt PCC 0,887 trên cùng 30 câu. Vì vậy, mức tăng PCC chủ yếu cho thấy LLM dùng điểm được cung cấp, không cho thấy LLM tự đánh giá phát âm tốt hơn.
 
 \subsection{Tác động của ràng buộc}
-\textbf{Câu trả lời:} Siết quy tắc trong prompt (\texttt{C2}) cải thiện mạnh tỷ lệ JSON hợp lệ và độ bám bằng chứng trên lời nói tự do, nhưng vẫn để sót 41,2\%--52,9\% mâu thuẫn ngưỡng số học; việc giao điểm số và trích dẫn cho Python (\texttt{C3}) loại bỏ hoàn toàn khả năng bịa lỗi do thiết kế, đổi lại giảm tính linh hoạt của văn bản nhận xét.
+\textbf{Câu trả lời:} Siết quy tắc trong prompt (\texttt{C2}) cải thiện mạnh tỷ lệ JSON hợp lệ và độ bám bằng chứng trên lời nói tự do, nhưng 41,2\%--52,9\% số bài vẫn có mâu thuẫn. Ở \texttt{C3}, điểm số và trích dẫn do Python điền, nên LLM không có cơ hội bịa lỗi; đổi lại, văn bản nhận xét kém linh hoạt hơn.
 
 Bảng~\ref{tab:rq2} trình bày kết quả Track B trên 17 bài nói tự do \texttt{L2-ARCTIC Suitcase} (50 lỗi đầu vào). Điểm đáng chú ý nhất nằm ở bước chuyển từ \texttt{C1} sang \texttt{C2}, nơi LLM trực tiếp tự sinh toàn bộ JSON.
 
@@ -435,25 +446,25 @@ Bảng~\ref{tab:rq2} trình bày kết quả Track B trên 17 bài nói tự do 
 \caption{Track B (17 bài nói tự do \texttt{L2-ARCTIC Suitcase}): tác động của quy tắc chặt (\texttt{C1} sang \texttt{C2}).}
 \label{tab:rq2}
 {\small
-\begin{tabularx}{\linewidth}{|Y|>{\centering\arraybackslash}p{1.9cm}|>{\centering\arraybackslash}p{1.9cm}|>{\centering\arraybackslash}p{2.35cm}|>{\centering\arraybackslash}p{2.35cm}|>{\centering\arraybackslash}p{1.7cm}|}
+\begin{tabularx}{\linewidth}{|Y|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{1.8cm}|>{\centering\arraybackslash}p{2.55cm}|>{\centering\arraybackslash}p{2.75cm}|>{\centering\arraybackslash}p{1.7cm}|}
 \hline
-\rowcolor{black!8} \textbf{Mô hình, cấu hình} & \textbf{JSON hợp lệ} & \textbf{Evidence F1} & \textbf{Hallucination*} & \textbf{Contradiction} & \textbf{Độ trễ p50} \\ \hline
+\rowcolor{black!8} \textbf{Mô hình, cấu hình} & \textbf{JSON hợp lệ} & \textbf{Evidence F1} & \textbf{Hallucination*} & \textbf{Contradiction**} & \textbf{Độ trễ p50} \\ \hline
 1,5B, C1 & 52,9\% & 0,684 & 0,0\% & 70,6\% & 12,32 s \\ \hline
 1,5B, C2 & \textbf{94,1\%} & \textbf{0,936} & 2,2\% & 52,9\% & 9,91 s \\ \hline
 3B, C1 & 58,8\% & 0,734 & 0,0\% & 70,6\% & 15,26 s \\ \hline
 3B, C2 & \textbf{100,0\%} & \textbf{0,990} & \textbf{0,0\%} & 41,2\% & 10,33 s \\ \hline
 \end{tabularx}
 }
-\par\vspace{2pt}{\footnotesize *Ở \texttt{C1}, gần một nửa phản hồi vỡ JSON nên \texttt{Hallucination = 0,0\%} chỉ tính trên các lỗi đọc được (26 lỗi với 1,5B và 29 lỗi với 3B).}
+\par\vspace{2pt}{\footnotesize *Ở \texttt{C1}, gần một nửa phản hồi vỡ JSON nên \texttt{Hallucination = 0,0\%} chỉ tính trên các lỗi đọc được (26 lỗi với 1,5B và 29 lỗi với 3B).\\ **Gồm cả bài vỡ JSON. Nếu chỉ tính bài đọc được JSON, tỷ lệ lần lượt là 4/9 (44\%), 8/16 (50\%), 5/10 (50\%) và 7/17 (41\%).}
 \end{table}
 
-\textbf{Giải thích:} Khi độ dài lời nói tăng lên mức tự do (30--80 giây), \texttt{C1} vỡ định dạng JSON ở 41,2\%--47,1\% số bài, kéo \texttt{Evidence Recall} xuống 52\%--58\%. Quy tắc chặt ở \texttt{C2} đưa JSON hợp lệ lên 94,1\% (1,5B) và 100\% (3B), nâng Evidence F1 lên 0,936 và 0,990 (khớp 49/50 lỗi). Tuy vậy, cả hai mô hình vẫn thất bại ở 41,2\%--52,9\% số bài khi tự đánh giá điều kiện số học cho \texttt{prosody\_alert}. Ở Track A, do bị neo vào \texttt{OpenPA}, \texttt{C2} có PCC bằng nhau ($0{,}887$) ở cả 1,5B và 3B -- phản ánh chất lượng điểm neo \texttt{OpenPA} hơn là khả năng tự chấm điểm của LLM. Về độ ổn định lặp (Track C, $K=3, T=0{,}3$), \texttt{C2} đạt \texttt{Krippendorff's $\alpha = 1{,}000$} ở cả hai mô hình, song cần lưu ý độ ổn định cao không đồng nghĩa đúng: \texttt{C0} của 1,5B cũng đạt $\alpha = 0{,}971$ dù 100\% lỗi nêu ra là bịa đặt.
+\textbf{Giải thích:} Khi độ dài lời nói tăng lên mức tự do (30--80 giây), \texttt{C1} vỡ định dạng JSON ở 41,2\%--47,1\% số bài, kéo \texttt{Evidence Recall} xuống 52\%--58\%. Quy tắc chặt ở \texttt{C2} đưa JSON hợp lệ lên 94,1\% (1,5B) và 100\% (3B), nâng Evidence F1 lên 0,936 và 0,990 (khớp 49/50 lỗi). Tuy vậy, \texttt{C2} chưa cho thấy cải thiện rõ về mâu thuẫn. Tỷ lệ \texttt{Contradiction} giảm từ 70,6\% xuống 41,2\%--52,9\% chủ yếu vì số bài vỡ JSON giảm; trên các bài đọc được JSON, tỷ lệ này là 44\%--50\% ở \texttt{C1} và 41\%--50\% ở \texttt{C2}. Ở \texttt{C2}, điểm đã bị neo sát \texttt{OpenPA}, nên phần mâu thuẫn còn lại chủ yếu đến từ việc xác định sai \texttt{prosody\_alert}, dù ngưỡng đã được nêu trong prompt. Ở Track A, do bị neo vào \texttt{OpenPA}, \texttt{C2} có PCC bằng nhau ($0{,}887$) ở cả 1,5B và 3B -- phản ánh chất lượng điểm neo \texttt{OpenPA} hơn là khả năng tự chấm điểm của LLM. Về độ ổn định lặp (Track C, $K=3, T=0{,}3$), \texttt{C2} đạt \texttt{Krippendorff's $\alpha = 1{,}000$} ở cả hai mô hình, song cần lưu ý độ ổn định cao không đồng nghĩa đúng: \texttt{C0} của 1,5B cũng đạt $\alpha = 0{,}971$ dù 100\% lỗi nêu ra là bịa đặt.
 
 \textbf{Phân tích riêng cấu hình ràng buộc cứng (\texttt{C3}):} Trong \texttt{C3}, Python trực tiếp điền điểm \texttt{OpenPA}, danh sách lỗi đã lọc và cờ \texttt{prosody\_alert}; LLM chỉ chọn chỉ số phương án câu luyện tập trong danh sách hữu hạn (độ trễ p50 còn 0,96 s với 1,5B và 0,65 s với 3B). Do thiết kế này, các chỉ số JSON 100\%, Evidence F1 = 1,000, Hallucination 0\% và $\alpha = 1{,}000$ là hệ quả tất yếu của việc không giao trích dẫn cho LLM. Chỉ số phản ánh trực tiếp hành vi LLM trong \texttt{C3} là \texttt{llm\_enum\_acceptance\_rate}: mô hình 1,5B đạt \textbf{82,4\%} (14/17 bài trả đúng chỉ số), trong khi 3B chỉ đạt \textbf{11,8\%} (2/17 bài) vì thường viết thêm lời giải thích quanh con số khiến hệ thống phải dùng lựa chọn dự phòng.
 
-\textbf{Tách bạch kết quả xác minh hệ thống giám khảo v2:} Khác với bộ đối chứng \texttt{C0--C3}, hệ thống demo v2 dùng \textbf{Evidence Card}, 6 chỉ báo IELTS, nhánh Hybrid RAG trên Qdrant và kiểm tra hậu kỳ 8 luật. Tầng RAG nạp 198 chunks (9/9 chunk bảng Pronunciation sạch, không chứa câu chữ của cột Fluency) trong 8,66 s. Khi chạy kiểm chứng trực tiếp Qdrant Cloud + Groq (\nolinkurl{openai/gpt-oss-120b}): trên \nolinkurl{suitcase_hjk.wav}, hệ thống truy xuất \texttt{D1--D5} (Band 6--8 từ descriptors và trang 32, 4 từ Yates et al.), chốt Band 6,5, đạt hậu kiểm ngay lần đầu (\texttt{0} retry, trích dẫn \texttt{D1, D3}, 0\% nhận xét tốc độ nói); trên \nolinkurl{suitcase_hqtv.wav}, lớp hậu kiểm phát hiện 1 cụm 6-gram \texttt{anchor\_leak} và chuyển về đầu ra quy tắc cục bộ an toàn (Band 6,0). Hệ thống v2 đã vượt qua \textbf{79/79 kiểm thử tự động} (\texttt{pytest}), nhưng chưa được đánh giá định lượng quy mô lớn trên toàn bộ 17 bài \texttt{Suitcase} hay thí nghiệm bật/tắt RAG.
+\textbf{Tách bạch kết quả xác minh hệ thống giám khảo v2:} Khác với bộ đối chứng \texttt{C0}--\texttt{C3}, hệ thống demo v2 dùng \textbf{Evidence Card}, 6 chỉ báo IELTS, nhánh Hybrid RAG trên Qdrant và kiểm tra hậu kỳ 8 luật. Tầng RAG nạp 198 chunks (9/9 chunk bảng Pronunciation sạch, không chứa câu chữ của cột Fluency) trong 8,66 s. Khi chạy kiểm chứng trực tiếp Qdrant Cloud + Groq (\nolinkurl{openai/gpt-oss-120b}): trên \nolinkurl{suitcase_hjk.wav}, hệ thống truy xuất \texttt{D1}--\texttt{D5} (Band 6--8 từ descriptors và trang 32, 4 từ Yates et al.), chốt Band 6,5, đạt hậu kiểm ngay lần đầu (không cần gọi lại, trích dẫn \texttt{D1} và \texttt{D3}, không có nhận xét về tốc độ nói); trên \nolinkurl{suitcase_hqtv.wav}, lớp hậu kiểm phát hiện 1 cụm 6 từ trùng với mẫu tham khảo và chuyển sang đầu ra dựng sẵn bằng luật cục bộ (Band 6,0). Hệ thống v2 đã vượt qua \textbf{79/79 kiểm thử tự động} (\texttt{pytest}), nhưng chưa được đánh giá định lượng quy mô lớn trên toàn bộ 17 bài \texttt{Suitcase} hay thí nghiệm bật/tắt RAG.
 
-\textbf{Giới hạn phép đo:} Evidence F1 đo độ trung thực của LLM so với \textit{đầu ra của công cụ âm học}, không phải so với lỗi thật; vì Precision của công cụ là 66,9\%, một LLM trung thực hoàn toàn vẫn kế thừa khoảng 1/3 lỗi báo nhầm từ Pha A. Ngoài ra, tỷ lệ 0 mâu thuẫn trên $n=17$ bài vẫn có cận trên tin cậy 95\% một phía xấp xỉ 16\%.
+\textbf{Giới hạn phép đo:} Evidence F1 đo độ trung thực của LLM so với \textit{đầu ra của công cụ âm học}, không phải so với lỗi thật; vì Precision của công cụ là 66,9\%, khoảng 1/3 số lỗi mà một LLM hoàn toàn trung thực trích dẫn vẫn có thể là báo nhầm. Ngoài ra, với chỉ 17 bài, chênh lệch một bài đã làm các tỷ lệ thay đổi 5,9 điểm phần trăm.
 
 \subsection{Độ tin cậy của bằng chứng âm học}
 \textbf{Câu trả lời:} Căn chỉnh bắt buộc CTC và hợp nhất \texttt{KoelLabs + OpenPA} tạo bằng chứng sạch hơn rõ rệt so với mốc Whisper thô, nhưng độ bao phủ lỗi mức từ trên nói tự do còn hạn chế (Recall 18,7\%--24,5\%) và tỷ lệ báo oan chênh đáng kể giữa các nhóm L1.
@@ -476,7 +487,7 @@ CTC forced alignment (\nolinkurl{KoelLabs}) & 19 & 3 (15,8\%) & 0 (0,0\%) \\ \hl
 \end{table}
 
 \paragraph{b) Phát hiện lỗi mức từ và chấm điểm trên lời nói tự do.}
-Bảng~\ref{tab:rq3-suitcase} đánh giá cơ chế hợp nhất \texttt{KoelLabs + OpenPA} trên 17 người nói \texttt{L2-ARCTIC Suitcase} (806 từ nội dung). Hợp nhất nâng F1 từ 0,053 lên 0,292 (và 0,357 khi tính kèm từ nên nghe lại; trên 9 người \textit{held-out} với 442 từ đạt F1 = 0,332, Precision = 62,6\%). Tuy nhiên, phân tích theo 6 nhóm L1 cho thấy tuy độ lệch chuẩn F1 là 0,0599, tỷ lệ báo oan \texttt{FRR} chênh hơn 20 điểm phần trăm -- từ \textbf{4,0\%} (Arabic) và \textbf{4,8\%} (Hindi) đến \textbf{13,5\%} (Vietnamese), \textbf{19,1\%} (Spanish) và \textbf{24,3\%} (Chinese); với chỉ 2--3 người nói mỗi nhóm, cỡ mẫu quá nhỏ để khẳng định tính công bằng đa L1. Về chấm điểm câu trên 125 người lớn thuộc tập test \texttt{SpeechOcean762}, \texttt{OpenPA} đạt PCC 0,818--0,904 (văn bản chuẩn, ROC-AUC mức từ 0,9039) và giữ được total PCC = 0,8317 dưới ASR cục bộ (\texttt{WER = 43,54\%}, độ lệch trung bình 0,1825/10).
+Bảng~\ref{tab:rq3-suitcase} đánh giá cơ chế hợp nhất \texttt{KoelLabs + OpenPA} (Mục 3.2) trên 17 người nói \texttt{L2-ARCTIC Suitcase} (806 từ nội dung). Hợp nhất nâng F1 từ 0,053 lên 0,292 (và 0,357 khi tính kèm từ nên nghe lại; cũng tính kèm nhóm này, trên 9 người \textit{held-out} với 442 từ đạt F1 = 0,332, Precision = 62,6\%). Tuy nhiên, khi chỉ tính lỗi xác nhận, tỷ lệ báo oan \texttt{FRR} chênh hơn 20 điểm phần trăm giữa 6 nhóm L1: \textbf{4,0\%} (tiếng Ả Rập), \textbf{4,8\%} (Hindi), \textbf{6,3\%} (Hàn), \textbf{13,5\%} (Việt), \textbf{19,1\%} (Tây Ban Nha) và \textbf{24,3\%} (Trung). Với chỉ vài người nói mỗi nhóm, cỡ mẫu quá nhỏ để khẳng định tính công bằng đa L1. Về chấm điểm câu trên 125 người lớn thuộc tập test \texttt{SpeechOcean762}, \texttt{OpenPA} đạt PCC từ 0,818 đến 0,904 tùy khía cạnh điểm (\textit{accuracy, fluency, prosodic, total}) khi được cung cấp văn bản chuẩn, và đạt ROC-AUC 0,9039 khi phát hiện từ có điểm thấp ($\le 6$). Khi dùng văn bản từ ASR cục bộ (\texttt{WER = 43,54\%}), PCC của điểm \textit{total} là 0,8317, và điểm lệch trung bình 0,1825 trên thang 10 so với khi dùng văn bản chuẩn.
 
 \begin{table}[htbp]
 \centering
@@ -486,7 +497,7 @@ Bảng~\ref{tab:rq3-suitcase} đánh giá cơ chế hợp nhất \texttt{KoelLab
 \begin{tabularx}{\linewidth}{|Y|>{\centering\arraybackslash}p{1.9cm}|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.7cm}|}
 \hline
 \rowcolor{black!8} \textbf{Cấu hình tầng bằng chứng} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} & \textbf{FRR} \\ \hline
-Trước hợp nhất (\texttt{strict\_only}) & 52,0\% & 2,8\% & 0,053 & 3,5\% \\ \hline
+Trước hợp nhất (chỉ \texttt{KoelLabs}, \texttt{strict\_only}) & 52,0\% & 2,8\% & 0,053 & 3,5\% \\ \hline
 Sau hợp nhất, chỉ lỗi xác nhận & \textbf{66,9\%} & 18,7\% & 0,292 & 12,7\% \\ \hline
 Sau hợp nhất, thêm từ nên nghe lại & 66,3\% & \textbf{24,5\%} & \textbf{0,357} & 17,1\% \\ \hline
 Tập \textit{held-out} (9 người, 442 từ), thêm nghe lại & 62,6\% & 22,6\% & 0,332 & 17,9\% \\ \hline
@@ -494,14 +505,14 @@ Tập \textit{held-out} (9 người, 442 từ), thêm nghe lại & 62,6\% & 22,6
 }
 \end{table}
 
-\textbf{Giới hạn phép đo:} Cả mô hình \nolinkurl{KoelLabs/xlsr-english-01} (trùng dữ liệu huấn luyện với \texttt{SpeechOcean762} và \texttt{L2-ARCTIC}) và \texttt{OpenPA} (huấn luyện trên tập train \texttt{SpeechOcean762}) đều có mức độ chồng lấn miền với các tập đánh giá; đồng thời phân vị nhịp điệu trong \nolinkurl{prosody_norms.json} hiện lấy từ chính 17 bài \texttt{Suitcase}.
+\textbf{Giới hạn phép đo:} Cả mô hình \nolinkurl{KoelLabs/xlsr-english-01} (trùng dữ liệu huấn luyện với \texttt{SpeechOcean762} và \texttt{L2-ARCTIC}) và \texttt{OpenPA} (huấn luyện trên tập train \texttt{SpeechOcean762}) đều có dữ liệu huấn luyện trùng hoặc cùng nguồn với các tập đánh giá, nên kết quả có thể lạc quan; đồng thời phân vị nhịp điệu trong \nolinkurl{prosody_norms.json} hiện lấy từ chính 17 bài \texttt{Suitcase}.
 
 \subsection{Phân tích định tính và trường hợp hệ thống làm sai}
-Bảng~\ref{tab:qualitative} đối chiếu trực tiếp phản hồi của \nolinkurl{Qwen2.5-3B-Instruct} trên cùng bản thu \nolinkurl{suitcase_hqtv.wav} qua bốn cấu hình \texttt{C0--C3}. Trong bản thu này, tầng công cụ gắn cờ 2 từ là \textit{recognize} và \textit{that's} (chưa đối chiếu độc lập lại nhãn TextGrid gốc nên gọi là 2 từ được công cụ gắn cờ; dưới bộ lọc bằng chứng chặt hơn của hệ v2, cả hai được hạ xuống \texttt{REVIEW\_ONLY} do độ tin cậy ASR $<0{,}90$).
+Bảng~\ref{tab:qualitative} đối chiếu trực tiếp phản hồi của \nolinkurl{Qwen2.5-3B-Instruct} trên cùng bản thu \nolinkurl{suitcase_hqtv.wav} qua bốn cấu hình \texttt{C0}--\texttt{C3}. Trong bản thu này, tầng công cụ gắn cờ 2 từ là \textit{recognize} và \textit{that's} (chưa đối chiếu độc lập lại nhãn TextGrid gốc nên gọi là 2 từ được công cụ gắn cờ; dưới bộ lọc bằng chứng chặt hơn của hệ v2, cả hai được hạ xuống \texttt{REVIEW\_ONLY} do độ tin cậy ASR $<0{,}90$).
 
 \begin{table}[htbp]
 \centering
-\caption{Hành vi thực tế của \nolinkurl{Qwen2.5-3B-Instruct} trên \nolinkurl{suitcase_hqtv.wav} qua bốn cấu hình \texttt{C0--C3}.}
+\caption{Hành vi thực tế của \nolinkurl{Qwen2.5-3B-Instruct} trên \nolinkurl{suitcase_hqtv.wav} theo từng cấu hình.}
 \label{tab:qualitative}
 {\small
 \begin{tabularx}{\linewidth}{|>{\centering\arraybackslash}p{1.0cm}|>{\centering\arraybackslash}p{1.3cm}|>{\raggedright\arraybackslash}p{3.9cm}|Y|}
@@ -522,7 +533,7 @@ C3 & 6,63 & \textit{recognize}, \textit{that's} (Python điền) & Điểm số 
 % =========================================================================
 \section{Hạn chế}
 
-Bảng~\ref{tab:limitations} tổng hợp sáu hạn chế chính của nghiên cứu hiện tại, phạm vi ảnh hưởng tới kết luận và hướng khắc phục tương ứng.
+Bảng~\ref{tab:limitations} tổng hợp bảy hạn chế chính của nghiên cứu hiện tại, phạm vi ảnh hưởng tới kết luận và hướng khắc phục tương ứng.
 
 \begin{table}[htbp]
 \centering
@@ -533,7 +544,8 @@ Bảng~\ref{tab:limitations} tổng hợp sáu hạn chế chính của nghiên 
 \hline
 \rowcolor{black!8} \textbf{Hạn chế} & \textbf{Ảnh hưởng tới kết luận} & \textbf{Hướng khắc phục} \\ \hline
 Chưa có nhãn giám khảo IELTS Pronunciation & Không thể khẳng định band gợi ý là chính xác; chỉ là khoảng tham chiếu. & Thu thập tối thiểu 30 clip nói tự do có $\ge 2$ giám khảo chấm riêng Pronunciation để hiệu chỉnh. \\ \hline
-Cỡ mẫu đánh giá nhỏ (30 câu, 17 bài, 3 clip căn chỉnh) & Khoảng tin cậy 95\% rộng (ví dụ PCC 0,462 có CI $[0{,}12; 0{,}70]$; 0/17 mâu thuẫn vẫn có cận trên $\approx 16\%$). & Mở rộng cỡ mẫu và tính khoảng tin cậy bằng \textit{bootstrap}. \\ \hline
+Cỡ mẫu đánh giá nhỏ (30 câu, 17 bài, 3 clip căn chỉnh) & Khoảng tin cậy 95\% rộng (ví dụ PCC 0,462 có khoảng tin cậy $[0{,}12; 0{,}70]$). & Mở rộng cỡ mẫu và tính khoảng tin cậy bằng \textit{bootstrap}. \\ \hline
+Khoảng band suy từ điểm \texttt{OpenPA total} & Điểm \textit{total} có thể phản ánh cả độ trôi chảy, vốn nằm ngoài tiêu chí Pronunciation. & Thử suy band từ riêng điểm \textit{accuracy} và \textit{prosodic} khi có nhãn giám khảo. \\ \hline
 Recall phát hiện lỗi mức từ còn thấp (18,7\%--24,5\%) & Bỏ sót phần lớn từ có lỗi âm vị trên lời nói tự do để đổi lấy Precision $\approx 66\%$. & Bổ sung đặc trưng trọng âm từ và hiệu chỉnh ngưỡng hợp nhất theo từng nhóm lỗi. \\ \hline
 Trùng dữ liệu huấn luyện ở tầng công cụ & Số liệu của \texttt{KoelLabs} trên \texttt{Suitcase} và \texttt{OpenPA} trên \texttt{SpeechOcean762} có thể lạc quan. & Đánh giá độc lập trên bộ dữ liệu nói tự do ngoài phân bố huấn luyện. \\ \hline
 Phân vị nhịp điệu tính từ 17 bài \texttt{Suitcase} & Chưa đại diện cho phân phối thí sinh IELTS thực tế và trùng dữ liệu Track B. & Tính lại \nolinkurl{prosody_norms.json} trên tập nói tự do quy mô lớn hơn. \\ \hline
@@ -549,8 +561,8 @@ Chưa có đánh giá chất lượng nhận xét bởi giáo viên & Chưa đo 
 
 Qua thực nghiệm đối chứng và triển khai hệ thống, báo cáo tổng kết câu trả lời cho ba câu hỏi nghiên cứu ở Bảng~\ref{tab:rqs} như sau:
 \begin{itemize}
-  \item \textbf{Tác động của bằng chứng âm học (Mục 5.1):} Bổ sung bằng chứng âm học nâng tương quan điểm PCC trên 30 câu đọc \texttt{SpeechOcean762} từ $-0{,}040$ lên $0{,}894$ (1,5B) và từ $0{,}462$ lên $0{,}874$ (3B), giảm tỷ lệ bịa lỗi từ 100\% xuống 33,3\%--69,2\%, nhưng prompt tự do vẫn còn ảo giác và mâu thuẫn ngưỡng số học.
-  \item \textbf{Tác động của ràng buộc đầu ra (Mục 5.2):} Áp dụng prompt có quy tắc chặt (\texttt{C2}) trên 17 bài nói tự do nâng tỷ lệ JSON hợp lệ từ 58,8\% lên 100\% và Evidence F1 từ 0,734 lên 0,990 (3B) dù còn 41,2\% mâu thuẫn ngưỡng; tách phần trích dẫn sang Python (\texttt{C3}) loại bỏ hoàn toàn khả năng bịa lỗi do thiết kế (LLM chỉ giữ vai trò chọn mẫu luyện với tỷ lệ chấp nhận 82,4\% ở 1,5B và 11,8\% ở 3B). Hệ thống giám khảo v2 tích hợp thêm kiểm tra hậu kỳ 8 luật và Qdrant Hybrid RAG đã vượt qua 79/79 kiểm thử phần mềm.
+  \item \textbf{Tác động của bằng chứng âm học (Mục 5.1):} Bổ sung bằng chứng âm học nâng tương quan điểm PCC trên 30 câu đọc \texttt{SpeechOcean762} từ $-0{,}040$ lên $0{,}894$ (1,5B) và từ $0{,}462$ lên $0{,}874$ (3B), giảm tỷ lệ bịa lỗi từ 100\% xuống 33,3\%--69,2\%. Mức tăng PCC chủ yếu đến từ điểm \texttt{OpenPA} được cung cấp (riêng điểm này đạt 0,887). Với prompt tự do, LLM vẫn bịa thêm lỗi, và mô hình 1,5B còn mâu thuẫn nhiều hơn.
+  \item \textbf{Tác động của ràng buộc đầu ra (Mục 5.2):} Áp dụng prompt có quy tắc chặt (\texttt{C2}) trên 17 bài nói tự do nâng tỷ lệ JSON hợp lệ từ 58,8\% lên 100\% và Evidence F1 từ 0,734 lên 0,990 (3B), nhưng chưa giảm rõ tỷ lệ mâu thuẫn trên các bài đọc được JSON (từ 50\% xuống 41\% với 3B). Ở \texttt{C3}, Python điền toàn bộ trích dẫn nên LLM không thể bịa lỗi; LLM chỉ chọn câu luyện tập, với tỷ lệ trả lời hợp lệ 82,4\% ở 1,5B và 11,8\% ở 3B. Hệ thống giám khảo v2 tích hợp thêm kiểm tra hậu kỳ 8 luật và Qdrant Hybrid RAG đã vượt qua 79/79 kiểm thử phần mềm.
   \item \textbf{Độ tin cậy của bằng chứng âm học (Mục 5.3):} Hợp nhất \nolinkurl{KoelLabs/xlsr-english-01} (kèm căn chỉnh CTC giảm từ gắn cờ mất âm cuối từ 88/103 xuống 3/19 trên 3 clip) với \texttt{OpenPA} đạt Precision 66,9\% và F1 0,292 (0,357 kèm từ nên nghe lại) trên 806 từ \texttt{Suitcase}, đồng thời \texttt{OpenPA} giữ được total PCC = 0,8317 dưới ASR cục bộ; tuy nhiên Recall mức từ còn thấp và FRR chênh 4,0\%--24,3\% giữa các nhóm L1.
 \end{itemize}
 
@@ -572,7 +584,7 @@ Qua thực nghiệm đối chứng và triển khai hệ thống, báo cáo tổ
   \item[{[6]}] Xinwei Cao, Zijian Fan, Torbjørn Svendsen, and Giampiero Salvi. \textit{Segmentation-free Goodness of Pronunciation (GOP-SF)}. IEEE TASLP, arXiv:2507.16838, 2025.
   \item[{[7]}] Yu-Wen Chen, Melody Ma, and Julia Hirschberg. \textit{Read to Hear: A Zero-Shot Pronunciation Assessment Using Textual Descriptions and LLMs (TextPA)}. arXiv:2509.14187, 2025.
   \item[{[8]}] Aditya Kamlesh Parikh et al. \textit{Zero-Shot Speech LLMs for Multi-Aspect Evaluation of L2 Speech: Challenges and Opportunities}. SLaTE / arXiv:2601.16230, 2026.
-  \item[{[9]}] Esther Grabe and Ee Ling Low. \textit{Durational variability in speech and the rhythm class hypothesis}. Laboratory Phonology 7, pp. 515--546, 2002.
+  \item[{[9]}] Paul Boersma and David Weenink. \textit{Praat: Doing Phonetics by Computer} (phần mềm). \nolinkurl{https://www.praat.org/}.
   \item[{[10]}] IELTS Partners. \textit{IELTS Speaking Band Descriptors (Public Version) \& Key Assessment Criteria}. \nolinkurl{https://ielts.org/}, 2023.
   \item[{[11]}] Lynda Yates, Beth Zielinski, and Elizabeth Pryor. \textit{The Assessment of Pronunciation and the New IELTS Pronunciation Scale}. IELTS Research Reports, Vol. 12, 2011.
   \item[{[12]}] Fu-An Chao. \textit{OpenPA: An Open-Source Alignment-Free Multi-Aspect Pronunciation Assessment Model Based on Whisper-Medium and LoRA}. National Taiwan Normal University, \nolinkurl{https://huggingface.co/fuann/openpa}, 2025.
@@ -590,7 +602,7 @@ Qua thực nghiệm đối chứng và triển khai hệ thống, báo cáo tổ
 \addcontentsline{toc}{section}{Phụ lục}
 
 \subsection*{Phụ lục A. Cấu trúc System Prompt và User Prompt của hệ thống giám khảo v2}
-\textbf{System Prompt} (\nolinkurl{src/llm/examiner.py}) quy định 6 nguyên tắc bắt buộc: (1) chỉ kết luận lỗi từ \texttt{CONFIRMED\_PATTERNS} theo mã \texttt{P1, P2\dots}, không kết luận mục \texttt{REVIEW\_ONLY} là lỗi và không nhận xét tốc độ nói; (2) khi có \texttt{<rag\_references>}, đối chiếu tiêu chí và trích dẫn bằng đúng mã \texttt{D1..Dk}, cấm bịa mã ngoài danh sách; (3) không sao chép từ/timestamp/IPA từ \texttt{<anchor\_examples>}; (4) chọn \texttt{pronunciation\_band} là bội số 0,5 trong khoảng \texttt{SCORE\_ANCHOR} $\pm 0{,}5$; (5) viết tiếng Việt tự nhiên, giữ ký hiệu IPA gốc; (6) trả về duy nhất một đối tượng JSON hợp lệ theo \texttt{IELTSExaminerOutput}. \textbf{User Prompt} ghép lần lượt 6 khối XML theo thứ tự: \texttt{<rag\_references>} (hoặc \texttt{<rubric>}) $\to$ \texttt{<prosody\_guide>} $\to$ \texttt{<pattern\_notes>} $\to$ \texttt{<anchor\_examples>} $\to$ \texttt{<candidate\_report>} $\to$ \texttt{<task>}.
+\textbf{System Prompt} (\nolinkurl{src/llm/examiner.py}) quy định 6 nguyên tắc bắt buộc: (1) chỉ kết luận lỗi từ \texttt{CONFIRMED\_PATTERNS} theo mã \texttt{P1, P2\dots}, không kết luận mục \texttt{REVIEW\_ONLY} là lỗi và không nhận xét tốc độ nói; (2) khi có \texttt{<rag\_references>}, đối chiếu tiêu chí và trích dẫn bằng đúng mã \texttt{D1..Dk}, cấm bịa mã ngoài danh sách; (3) không sao chép từ/timestamp/IPA từ \texttt{<anchor\_examples>}; (4) chọn \texttt{pronunciation\_band} là bội số 0,5, lệch không quá 0,5 ngoài khoảng gợi ý ở \texttt{SCORE\_ANCHOR}; (5) viết tiếng Việt tự nhiên, giữ ký hiệu IPA gốc; (6) trả về duy nhất một đối tượng JSON hợp lệ theo \texttt{IELTSExaminerOutput}. \textbf{User Prompt} ghép lần lượt 6 khối XML theo thứ tự: \texttt{<rag\_references>} (hoặc \texttt{<rubric>}) $\to$ \texttt{<prosody\_guide>} $\to$ \texttt{<pattern\_notes>} $\to$ \texttt{<anchor\_examples>} $\to$ \texttt{<candidate\_report>} $\to$ \texttt{<task>}.
 
 \subsection*{Phụ lục B. Bảng luật lọc bằng chứng và các ngưỡng cấu hình}
 \noindent{\small
@@ -605,13 +617,24 @@ Không thuộc 4 điều kiện trên & \texttt{keep} & Đưa vào \texttt{CONFI
 \end{tabularx}
 }\par\smallskip
 
-\subsection*{Phụ lục C. Phân công công việc các thành viên nhóm}
+\subsection*{Phụ lục C. Quy đổi điểm OpenPA sang khoảng band gợi ý}
+Bảng quy đổi dưới đây do nhóm tự đặt và chưa được hiệu chỉnh với điểm của giám khảo IELTS. Ví dụ, điểm \texttt{OpenPA total} 7,14 thuộc mức $\ge 7{,}1$ nên có khoảng gợi ý 6,0--7,0.
+
+\noindent{\small
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{2.6cm}|*{7}{>{\centering\arraybackslash}X|}}
+\hline
+\rowcolor{black!8} \textbf{OpenPA total} & $\ge 8{,}5$ & $\ge 7{,}8$ & $\ge 7{,}1$ & $\ge 6{,}4$ & $\ge 5{,}5$ & $\ge 4{,}5$ & $< 4{,}5$ \\ \hline
+Khoảng band gợi ý & 7,5--8,5 & 7,0--8,0 & 6,0--7,0 & 5,5--6,5 & 5,0--6,0 & 4,0--5,0 & 3,5--4,5 \\ \hline
+\end{tabularx}
+}\par\smallskip
+
+\subsection*{Phụ lục D. Phân công công việc các thành viên nhóm}
 \noindent{\small
 \begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}p{4.4cm}|>{\centering\arraybackslash}p{2.3cm}|Y|}
 \hline
 \rowcolor{black!8} \textbf{Thành viên} & \textbf{MSSV} & \textbf{Phạm vi đóng góp chính} \\ \hline
 Hoàng Trần Minh Đức & 20250792E & Tầng âm học (\texttt{KoelLabs}, CTC Forced Alignment, \texttt{OpenPA}, \texttt{Praat}), thực nghiệm đánh giá công cụ và tích hợp hệ thống. \\ \hline
-Phạm Đức Mạnh & 20225361 & Kiến trúc LLM Examiner, thiết kế prompt, kiểm tra hậu kỳ 8 luật, thực nghiệm đối chứng \texttt{C0--C3} và hệ thống kiểm thử. \\ \hline
+Phạm Đức Mạnh & 20225361 & Kiến trúc LLM Examiner, thiết kế prompt, kiểm tra hậu kỳ 8 luật, thực nghiệm đối chứng \texttt{C0}--\texttt{C3} và hệ thống kiểm thử. \\ \hline
 Phạm Đặng Mai Hương & 20251084E & Xây dựng kho tri thức IELTS, luồng Hybrid RAG trên Qdrant (\nolinkurl{RAG_system/}) và xử lý tài liệu chuẩn hóa. \\ \hline
 Nguyễn Đức Quang & 20250756E & Giao diện Web Demo Streamlit 4 tab, lớp View Model, kiểm thử giao diện và tổng hợp báo cáo. \\ \hline
 \end{tabularx}
