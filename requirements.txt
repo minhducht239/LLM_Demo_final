@@ -29,9 +29,8 @@ soundfile>=0.12.1
 g2p-en>=2.1.0
 num2words>=0.5.13
 
-# RAG Knowledge Base (TV2)
-sentence-transformers>=3.0.0
-faiss-cpu>=1.8.0
+# RAG: deterministic retrieval only (no vector DB); document ingestion lives in RAG_system/
+requests>=2.32.0
 
 # Demo UI & Visualizations (TV4)
 streamlit>=1.39.0

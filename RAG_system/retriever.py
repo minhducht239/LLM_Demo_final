@@ -5,13 +5,20 @@ import numpy as np
 from RAG_system.embedder import embed_query
 from qdrant_client import QdrantClient, models
 import os
+from functools import lru_cache
 
-client = QdrantClient(
-    url="https://6a06de1c-5bdc-436b-ac98-26b651d6ab7b.us-west-1-0.aws.cloud.qdrant.io",
-    api_key=os.getenv("QDRANT_API_KEY"),
-    cloud_inference=True,
-    timeout=60,  # default (~5s) is too short for scrolling full chunk payloads
-)
+@lru_cache(maxsize=1)
+def get_client() -> QdrantClient:
+    """Qdrant client, created on first use (endpoint from QDRANT_URL)."""
+    url = os.getenv("QDRANT_URL")
+    if not url:
+        raise RuntimeError("QDRANT_URL is not set")
+    return QdrantClient(
+        url=url,
+        api_key=os.getenv("QDRANT_API_KEY"),
+        cloud_inference=True,
+        timeout=60,  # default (~5s) is too short for scrolling full chunk payloads
+    )
 
 def build_index(chunks: list[dict]) -> np.ndarray:
     """Stack all chunk vectors into one matrix and L2-normalize each row."""
@@ -32,7 +39,7 @@ def sparse_retrieve(query: str, top_k: int = 10,
             for k, v in filters
         ])
 
-    hits = client.query_points(
+    hits = get_client().query_points(
         collection_name="chunks_collection",
         query=embed_query(query),
         query_filter=qfilter,   
@@ -46,7 +53,7 @@ def sparse_retrieve(query: str, top_k: int = 10,
 def load_data():
     chunks, offset = [], None
     while True:
-        points, offset = client.scroll(
+        points, offset = get_client().scroll(
             collection_name="chunks_collection",
             limit=64, offset=offset,  # smaller pages -> each request finishes within the timeout
             with_payload=True, with_vectors=False,

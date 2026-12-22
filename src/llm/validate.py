@@ -4,7 +4,8 @@ Implements all 6 validation rules from llm-examiner-strategy.md §8 without call
   1. Strict JSON & Pydantic schema validation (IELTSExaminerOutput)
   2. Every evidence_id in indicator_assessment & priority_patterns exists in CONFIRMED_PATTERNS
   3. Every timestamp mentioned in feedback_vi matches an actual timestamp in the EvidenceCard
-  4. Zero anchor leakage (4-gram overlap & synthetic anchor-timestamp check)
+     and every word quoted in feedback_vi (`backticks` or "quotes") appears in the EvidenceCard
+  4. Zero anchor leakage (6-gram overlap & synthetic anchor-timestamp check)
   5. pronunciation_band within [band_range[0] - 0.5, band_range[1] + 0.5] (snapped to 0.5)
   6. review_suggestions does not claim REVIEW_ONLY items as confirmed errors
 """
@@ -14,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import json
 import re
+import string
 from typing import Any, Literal, Sequence
 
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -81,7 +83,7 @@ def extract_json_object(raw: str) -> dict[str, Any] | None:
         return None
 
 
-def _word_ngrams(text: str, n: int = 5) -> set[tuple[str, ...]]:
+def _word_ngrams(text: str, n: int = 6) -> set[tuple[str, ...]]:
     tokens = re.findall(r"[a-zà-ỹ0-9]+", text.lower())
     if len(tokens) < n:
         return set()
@@ -90,6 +92,126 @@ def _word_ngrams(text: str, n: int = 5) -> set[tuple[str, ...]]:
 
 def _extract_timestamps(text: str) -> list[float]:
     return [float(m) for m in re.findall(r"\b(\d{1,3}\.\d{1,2})\s*(?:s|giây)\b", text.lower())]
+
+
+_PUNCT = string.punctuation + "“”‘’«»—–…"
+# Timestamp mention core (no surrounding parens). Alternatives, in priority order:
+#   dec  : decimal seconds, '.' or ',' separator, e.g. 34.26s, 12,5 s, 12.30 giây
+#   int  : integer seconds, e.g. 99s, 40 s, 99 giây
+#   int2 : 'giây thứ 99', 'giây 99'
+#   int3 : 'thứ 99 giây'
+_TS_CORE = (
+    r"(?<![\d.,])(?P<dec>\d{1,3}[.,]\d{1,2})\s*(?:s|giây)\b"
+    r"|(?<![\d.,])(?P<int>\d{1,3})\s*(?:s|giây)\b"
+    r"|\bgiây\s+(?:thứ\s+)?(?P<int2>\d{1,3})(?![\d.,]\d)"
+    r"|\bthứ\s+(?P<int3>\d{1,3})\s+giây\b"
+)
+# A quoted span: `word`, "word", “word”, ‘word’ or «word»; optionally followed by its timestamp e.g. (34.26s)
+_QUOTED_RE = re.compile(
+    r"(?P<q>`[^`\n]+`|\"[^\"\n]+\"|“[^”\n]+”|‘[^’\n]+’|«[^»\n]+»)"
+    r"(?P<ts>\s*\(\s*(?:" + _TS_CORE + r")\s*\))?",
+    re.I,
+)
+# A timestamp mention, optionally wrapped in parentheses, e.g. (12.30s) or 99 giây
+_TS_RE = re.compile(r"(?P<lp>\(\s*)?(?:" + _TS_CORE + r")(?(lp)\s*\))", re.I)
+# Integer-second mentions are accepted within this many seconds of a card timestamp
+_INT_TS_TOLERANCE = 1.0
+_DEC_TS_TOLERANCE = 0.15
+# Sentinel marking a removed span during sanitizing (private-use char, never in model text)
+_MARK = "\ue000"
+_CONNECTORS = r"(?:và|ở|tại|giây thứ|giây|thứ|khoảng|lúc|hoặc|với)"
+
+
+def _ts_mentions(text: str) -> list[tuple[float, bool]]:
+    """All timestamp mentions in text as (seconds, is_decimal)."""
+    out: list[tuple[float, bool]] = []
+    for m in _TS_RE.finditer(text.lower()):
+        if m.group("dec") is not None:
+            out.append((float(m.group("dec").replace(",", ".")), True))
+        else:
+            out.append((float(m.group("int") or m.group("int2") or m.group("int3")), False))
+    return out
+
+
+def _is_known_ts(ts: float, is_decimal: bool, allowed: Sequence[float]) -> bool:
+    tol = _DEC_TS_TOLERANCE if is_decimal else _INT_TS_TOLERANCE
+    return any(abs(ts - ref) <= tol for ref in allowed)
+
+
+def _extract_timestamps(text: str) -> list[float]:
+    return [ts for ts, _ in _ts_mentions(text)]
+
+
+def _norm_tokens(text: str) -> list[str]:
+    tokens = (tok.strip(_PUNCT).lower() for tok in text.split())
+    return [t for t in tokens if t]
+
+
+def _card_words(card: EvidenceCard) -> set[str]:
+    words: set[str] = set()
+    for cp in card.confirmed_patterns:
+        for ex in cp.examples:
+            words.update(_norm_tokens(str(ex.get("word", ""))))
+    for r in card.review_only:
+        words.update(_norm_tokens(str(r.get("word", ""))))
+    return words
+
+
+def _quoted_inner(m: re.Match[str]) -> str:
+    return m.group("q")[1:-1]
+
+
+def _unknown_quoted_words(text: str, known: set[str]) -> list[str]:
+    unknown: list[str] = []
+    for m in _QUOTED_RE.finditer(text):
+        unknown.extend(w for w in _norm_tokens(_quoted_inner(m)) if w not in known)
+    return unknown
+
+
+def _collapse_punct(m: re.Match[str]) -> str:
+    run = m.group(0)
+    if re.fullmatch(r"(.)\1+", run):  # genuine "..." or "!!" is kept as written
+        return run
+    strong = [c for c in run if c in ".!?"]
+    return strong[-1] if strong else run[0]
+
+
+def _sanitize_feedback(text: str, known: set[str], allowed_ts: Sequence[float]) -> str:
+    """Remove quoted words not in the card and unknown timestamps, then tidy the leftover Vietnamese.
+
+    Removed spans become a sentinel; connectors (và, ở, tại, giây thứ, ...) left dangling before a
+    sentinel, punctuation or end of text are dropped too, then spacing and punctuation are repaired.
+    """
+    def repl_quoted(m: re.Match[str]) -> str:
+        if any(w not in known for w in _norm_tokens(_quoted_inner(m))):
+            return _MARK
+        return m.group(0)
+
+    def repl_ts(m: re.Match[str]) -> str:
+        if m.group("dec") is not None:
+            ts, dec = float(m.group("dec").replace(",", ".")), True
+        else:
+            ts, dec = float(m.group("int") or m.group("int2") or m.group("int3")), False
+        return m.group(0) if _is_known_ts(ts, dec, allowed_ts) else _MARK
+
+    out = _QUOTED_RE.sub(repl_quoted, text)
+    out = _TS_RE.sub(repl_ts, out)
+    if _MARK not in out:
+        return out.strip()
+
+    dangling = re.compile(
+        rf"\b{_CONNECTORS}[ \t]*(?=\s*(?:{_MARK}|[.,;:!?]|$))", re.I
+    )
+    prev = None
+    while prev != out:  # e.g. "tại giây thứ [M]": strip connectors layer by layer
+        prev = out
+        out = dangling.sub("", out)
+    out = re.sub(rf"[ \t]*{_MARK}[ \t]*", " ", out)
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    out = re.sub(r"[ \t]+([.,;:!?])", r"\1", out)
+    out = re.sub(r"[.,;:!?](?:[ \t]*[.,;:!?])+", _collapse_punct, out)
+    out = re.sub(r"[ \t]*\n[ \t]*", "\n", out)
+    return out.strip()
 
 
 def validate_examiner_output(
@@ -144,22 +266,38 @@ def validate_examiner_output(
             model_out.priority_patterns = [pp for pp in model_out.priority_patterns if pp.id in valid_ids]
 
     # Rule 3: Timestamps cited in feedback_vi must exist in card
-    cited_ts = _extract_timestamps(model_out.feedback_vi)
     unknown_ts = [
-        ts for ts in cited_ts
-        if not any(abs(ts - ref) <= 0.15 for ref in allowed_timestamps)
+        ts for ts, is_dec in _ts_mentions(model_out.feedback_vi)
+        if not _is_known_ts(ts, is_dec, allowed_timestamps)
     ]
     if unknown_ts:
         violations.append(f"unknown_timestamps_in_feedback: {unknown_ts}")
 
-    # Rule 4: Anchor n-gram leak check (5-gram exact copy from anchor feedback)
+    # Rule 3b: Words quoted in feedback_vi (`...` or "...") must appear in the EvidenceCard
+    known_words = _card_words(card)
+    unknown_words = sorted(set(_unknown_quoted_words(model_out.feedback_vi, known_words)))
+    if unknown_words:
+        violations.append(f"unknown_words_in_feedback: {unknown_words}")
+
+    if sanitize and (unknown_ts or unknown_words):
+        model_out.feedback_vi = _sanitize_feedback(model_out.feedback_vi, known_words, allowed_timestamps)
+
+    # Rule 4: Anchor n-gram leak check (6-gram exact copy from anchor feedback)
     fb_ngrams = _word_ngrams(model_out.feedback_vi, n=6)
     anchor_ngrams: set[tuple[str, ...]] = set()
     for txt in anchor_forbidden_texts:
         anchor_ngrams |= _word_ngrams(txt, n=6)
-    leaked = fb_ngrams & anchor_ngrams
+    # Numeric echoes (e.g. "khoảng gợi ý 6.0–7.0") are shared scale vocabulary, not copied anchor prose.
+    leaked = {g for g in (fb_ngrams & anchor_ngrams) if sum(t.isdigit() for t in g) < 2}
     if leaked:
         violations.append(f"anchor_leak: phát hiện {len(leaked)} cụm 6-gram sao chép từ anchor")
+
+    # Rule 4b: band_range_used is copied from the card, never trusted from the model
+    card_range = tuple(card.suggested_band_range)
+    if any(abs(a - b) > 0.5 for a, b in zip(model_out.band_range_used, card_range)):
+        violations.append(f"band_range_mismatch: {tuple(model_out.band_range_used)} != {card_range}")
+        if sanitize:
+            model_out.band_range_used = card_range
 
     # Rule 5: Band within suggested range +- 0.5
     lo = max(1.0, card.suggested_band_range[0] - 0.5)

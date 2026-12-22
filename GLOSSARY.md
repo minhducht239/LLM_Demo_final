@@ -8,10 +8,10 @@ Phạm vi của demo là một đoạn trả lời nói tự do bằng tiếng A
 Một đoạn ghi âm lời trả lời tiếng Anh không có văn bản đọc cho trước. Điểm và nhận xét trong demo mô tả phần thể hiện trong clip đó.
 
 **Điểm nói tổng hợp S&I**  
-Điểm nói theo thang tương ứng CEFR do Speak & Improve cung cấp cho phần thi hoặc cả bài nộp. Điểm bao gồm nhiều khía cạnh của năng lực nói.
+Điểm nói tổng hợp do Speak & Improve cung cấp cho phần thi hoặc cả bài nộp. Điểm bao gồm nhiều khía cạnh của năng lực nói.
 
 **Khoảng IELTS Band gợi ý (IELTS Pronunciation Band 1–9)**  
-Thang điểm đầu ra duy nhất của LLM Examiner theo 6 *key indicators* của IELTS Speaking Pronunciation (thay thế mức tham chiếu CEFR theo [ADR-0003](docs/adr/0003-ielts-band-for-examiner.md)). Khoảng band gợi ý được ánh xạ tạm từ điểm `OpenPA (0–10)` và luôn đi kèm khoảng bất định `±0.5` cho tới khi được hiệu chỉnh trên nhãn giám khảo người.
+Thang điểm đầu ra duy nhất của LLM Examiner theo 6 *key indicators* của IELTS Speaking Pronunciation (thay thế thang tham chiếu cũ theo [ADR-0003](docs/adr/0003-ielts-band-for-examiner.md)). Khoảng band gợi ý được ánh xạ tạm từ điểm `OpenPA (0–10)` và luôn đi kèm khoảng bất định `±0.5` cho tới khi được hiệu chỉnh trên nhãn giám khảo người.
 
 **Thẻ bằng chứng (Evidence Card)**  
 Bản tóm tắt ngắn gọn, tất định do Python dựng từ tầng âm học (`SCORE_ANCHOR`, `CONFIRMED_PATTERNS` gắn ID `P1, P2...`, `REVIEW_ONLY`, `PROSODY` theo phân vị, `DATA_QUALITY`) làm đầu vào duy nhất cho LLM Examiner thay vì JSON thô.
@@ -34,8 +34,11 @@ Tập hợp nhiều **Clip nói tự do** (thường 3–6 câu trả lời) c�
 **Độ tải chức năng (Functional Load)**  
 Mức độ ảnh hưởng của một sai khác âm vị đến khả năng người nghe hiểu đúng từ; lỗi làm lẫn nghĩa hoặc mất âm cuối quan trọng bị xếp mức cao hơn biến thể giọng vùng miền (*accent*).
 
+**Khoảng band (`band_range`)**  
+Khoảng IELTS Band gợi ý (ví dụ `[6.0, 7.0]`) do Examiner trả về. Đây là ước lượng tạm từ bằng chứng âm học, chưa hiệu chỉnh với nhãn giám khảo người. Trường này thay cho `level` của thang cũ, và `band_range = None` khi bằng chứng không đủ.
+
 **Đánh giá chọn lọc (Selective Prediction)**  
-Cơ chế chủ động từ chối gán mức tổng (`level = None`) khi đoạn thu quá ngắn, nhiễu hoặc độ phủ bằng chứng thấp, được đo đồng thời bằng tỷ lệ phủ (*Coverage*) và sai số trên phần được chấm (*Selective MAE / AURC*).
+Cơ chế chủ động từ chối gán khoảng band (`band_range = None`) khi đoạn thu quá ngắn, nhiễu hoặc độ phủ bằng chứng thấp, được đo đồng thời bằng tỷ lệ phủ (*Coverage*) và sai số trên phần được chấm (*Selective MAE / AURC*).
 
 **Chẩn đoán lỗi âm vị**
 

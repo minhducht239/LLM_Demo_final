@@ -6,7 +6,6 @@ from src.acoustic.openpa_scorer import (
     OpenPAResult,
     OpenPAUtteranceScore,
     OpenPAWordScore,
-    map_openpa_to_cefr,
     split_words_into_chunks,
 )
 from src.acoustic.segmental import (
@@ -17,12 +16,13 @@ from src.acoustic.segmental import (
     is_function_word,
 )
 from src.asr.transcriber import WordTimestamp
+from src.llm.evidence_card import map_openpa_to_ielts_range
 from src.llm.local_feedback import generate_feedback
 from src.pronunciation import PronunciationAssessor
 from src.schemas import AcousticEvidenceReport
 
 
-def test_low_coverage_preserves_evidence_without_assigning_a_level():
+def test_low_coverage_preserves_evidence_without_assigning_a_band():
     fixture = Path(__file__).parent / "mocks" / "sample_evidence.json"
     report = AcousticEvidenceReport.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
     issue = next(word for word in report.words if word.error_type != "none")
@@ -30,11 +30,11 @@ def test_low_coverage_preserves_evidence_without_assigning_a_level():
 
     result = PronunciationAssessor(builder=Mock()).assess_evidence(report)
 
-    assert result.level is None
+    assert result.band_range is None
     assert result.issues == [issue]
 
 
-def test_sufficient_evidence_returns_cefr_level():
+def test_sufficient_evidence_returns_ielts_band_range():
     fixture = Path(__file__).parent / "mocks" / "sample_evidence.json"
     report = AcousticEvidenceReport.model_validate(json.loads(fixture.read_text(encoding="utf-8")))
     report = report.model_copy(update={
@@ -43,7 +43,7 @@ def test_sufficient_evidence_returns_cefr_level():
 
     result = PronunciationAssessor(builder=Mock()).assess_evidence(report)
 
-    assert result.level == "B2"
+    assert result.band_range == (6.0, 7.0)
     assert result.issues == [word for word in report.words if word.error_type != "none"]
 
 
@@ -59,7 +59,7 @@ def test_acoustic_disagreement_is_reviewable_without_claiming_a_substitution():
 
     result = PronunciationAssessor(builder=Mock()).assess_evidence(report)
 
-    assert result.level is None
+    assert result.band_range is None
     assert result.issues == []
     assert result.review_words == [word]
 
@@ -91,7 +91,7 @@ def test_uk_non_rhotic_variant_and_final_consonant_deletion():
     assert not is_function_word("comfortable")
 
 
-def test_openpa_chunking_and_cefr_mapping():
+def test_openpa_chunking_and_ielts_band_mapping():
     words = [
         WordTimestamp(word=f"word{i}", start_sec=i * 1.0, end_sec=i * 1.0 + 0.6, confidence=0.95)
         for i in range(40)
@@ -105,10 +105,10 @@ def test_openpa_chunking_and_cefr_mapping():
     assert len(chunks) == 2
     assert all((end - start) <= 28.0 for start, end, _ in chunks)
 
-    assert map_openpa_to_cefr(8.8) == "C1"
-    assert map_openpa_to_cefr(7.4) == "B2"
-    assert map_openpa_to_cefr(6.0) == "B1"
-    assert map_openpa_to_cefr(4.2) == "A2"
+    assert map_openpa_to_ielts_range(8.8)[0] == (7.5, 8.5)
+    assert map_openpa_to_ielts_range(7.4)[0] == (6.0, 7.0)
+    assert map_openpa_to_ielts_range(6.0)[0] == (5.0, 6.0)
+    assert map_openpa_to_ielts_range(4.2)[0] == (3.5, 4.5)
 
 
 def test_openpa_scoring_integrates_with_evidence_gate():
@@ -125,14 +125,14 @@ def test_openpa_scoring_integrates_with_evidence_gate():
 
     assessor = PronunciationAssessor(builder=Mock(), use_openpa=False)
     result = assessor.assess_evidence(report_ok, openpa_result=openpa_res)
-    assert result.level == "B2"
+    assert result.band_range == (6.0, 7.0)
     assert result.scoring_source == "openpa"
     assert result.openpa == openpa_res.utterance
 
     # Insufficient evidence must still abstain even if OpenPA result is passed.
     report_low = report.model_copy(update={"words": report.words[:2]})
     abstained = assessor.assess_evidence(report_low, openpa_result=openpa_res)
-    assert abstained.level is None
+    assert abstained.band_range is None
     assert abstained.openpa is None
 
 

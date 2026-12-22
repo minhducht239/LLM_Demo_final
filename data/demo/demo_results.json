@@ -1,0 +1,364 @@
+[
+  {
+    "audio_file": "suitcase_hjk.wav",
+    "assess_time_sec": 34.27,
+    "feedback_time_sec": 2.02,
+    "scoring_source": "openpa",
+    "cefr_reference_level": "B2",
+    "reason": "Điểm đa khía cạnh (0–10) từ OpenPA (Whisper-medium + LoRA). Mức CEFR chỉ mang tính tham chiếu thử nghiệm, chưa hiệu chỉnh trên nhãn người chấm nói tự do.",
+    "openpa": {
+      "accuracy": 7.9124,
+      "fluency": 7.1943,
+      "prosodic": 7.0997,
+      "total": 7.1368
+    },
+    "transcript": "Okay, Tom had a business trip to New York this Sunday, so he went to a nice hotel in Wall Street, and he was late. After he finished his business, he was supposed to go to the airport early in the morning, but he was late for the flight. So while rushing to the airport, he ran into a woman and they got just crushed to each other and then since he was in a rush he just picked up one big suitcase that he thought as his own suitcase he just rushed to the airport and then after he got back to his home he realized that he did he took the wrong one, the wrong suitcase because there was a woman's in-error in the suitcase. And then that the same woman, after she got back to the hotel, she realized that she also so got the wrong suitcase.",
+    "avg_asr_confidence": 0.9129,
+    "word_count_scored": 128,
+    "prosody": {
+      "duration_sec": 68.7,
+      "f0_mean_hz": 220.25,
+      "f0_std_st": 4.165,
+      "f0_range_st": 15.754,
+      "is_monotone": false,
+      "speech_rate_wpm": 131.9,
+      "articulation_rate_sps": 3.57,
+      "pause_count": 9,
+      "avg_pause_sec": 0.58,
+      "npvi_rhythm": 59.96
+    },
+    "issues": [
+      {
+        "word": "rush",
+        "start_sec": 34.26,
+        "end_sec": 34.68,
+        "asr_confidence": 0.987511396408081,
+        "canonical_ipa": "ɹ ʌ ʃ",
+        "spoken_ipa": "ɹ ɑ ʃ",
+        "gop_score": -0.8622,
+        "phone_edit_ratio": 0.3333,
+        "error_type": "substitution",
+        "severity": "medium",
+        "error_detail": "Tentative phone substitution /ʌ/ → /ɑ/"
+      },
+      {
+        "word": "suitcase",
+        "start_sec": 40.08,
+        "end_sec": 41.0,
+        "asr_confidence": 0.9910781979560852,
+        "canonical_ipa": "s u t k eɪ s",
+        "spoken_ipa": "n s k t s t k eɪ",
+        "gop_score": -5.4906,
+        "phone_edit_ratio": 0.625,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 5.8/10, edit=0.62)"
+      },
+      {
+        "word": "rushed",
+        "start_sec": 41.6,
+        "end_sec": 42.4,
+        "asr_confidence": 0.96080082654953,
+        "canonical_ipa": "ɹ ʌ ʃ t",
+        "spoken_ipa": "t ɹ ɑ",
+        "gop_score": -12.7942,
+        "phone_edit_ratio": 1.0,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 8.3/10, edit=1.00)"
+      },
+      {
+        "word": "wrong",
+        "start_sec": 54.18,
+        "end_sec": 54.4,
+        "asr_confidence": 0.9918258190155029,
+        "canonical_ipa": "ɹ ɔ ŋ",
+        "spoken_ipa": "ɹ ɔ",
+        "gop_score": -6.1523,
+        "phone_edit_ratio": 0.3333,
+        "error_type": "multiple",
+        "severity": "medium",
+        "error_detail": "Sai khác đa âm vị (OpenPA 8.7/10, edit=0.33)"
+      },
+      {
+        "word": "woman,",
+        "start_sec": 61.54,
+        "end_sec": 61.94,
+        "asr_confidence": 0.9951234459877014,
+        "canonical_ipa": "w ʊ m ə n",
+        "spoken_ipa": "w ʊ m æ n",
+        "gop_score": -1.8296,
+        "phone_edit_ratio": 0.6,
+        "error_type": "substitution",
+        "severity": "medium",
+        "error_detail": "Tentative phone substitution /ə/ → /æ/"
+      },
+      {
+        "word": "suitcase.",
+        "start_sec": 67.66,
+        "end_sec": 68.04,
+        "asr_confidence": 0.9790313839912415,
+        "canonical_ipa": "s u t k eɪ s",
+        "spoken_ipa": "ŋ s ʊ t",
+        "gop_score": -9.7387,
+        "phone_edit_ratio": 0.8333,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.0/10, edit=0.83)"
+      }
+    ],
+    "review_words": [
+      {
+        "word": "got",
+        "start_sec": 45.82,
+        "end_sec": 46.06,
+        "asr_confidence": 0.9964593052864075,
+        "canonical_ipa": "ɡ ɑ t",
+        "spoken_ipa": "ɡ ɑ",
+        "gop_score": -6.1472,
+        "phone_edit_ratio": 0.3333,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": "OpenPA word accuracy 8.8/10"
+      }
+    ],
+    "feedback_vi": "Tổng quan OpenPA: Tổng thể 7.1/10 (Độ chính xác 7.9, Trôi chảy 7.2, Ngữ điệu 7.1). Khía cạnh cần ưu tiên cải thiện nhất là Ngữ điệu & nhịp điệu (7.1/10).\n\nsuitcase (40.08–41.00 giây). Phiên âm mục tiêu /s u t k eɪ s/, quan sát [n s k t s t k eɪ]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nrushed (41.60–42.40 giây). Phiên âm mục tiêu /ɹ ʌ ʃ t/, quan sát [t ɹ ɑ]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nsuitcase (67.66–68.04 giây). Phiên âm mục tiêu /s u t k eɪ s/, quan sát [ŋ s ʊ t]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại."
+  },
+  {
+    "audio_file": "suitcase_hqtv.wav",
+    "assess_time_sec": 4.23,
+    "feedback_time_sec": 2.01,
+    "scoring_source": "openpa",
+    "cefr_reference_level": "B1",
+    "reason": "Điểm đa khía cạnh (0–10) từ OpenPA (Whisper-medium + LoRA). Mức CEFR chỉ mang tính tham chiếu thử nghiệm, chưa hiệu chỉnh trên nhãn người chấm nói tự do.",
+    "openpa": {
+      "accuracy": 7.4492,
+      "fluency": 6.6875,
+      "prosodic": 6.6328,
+      "total": 6.6328
+    },
+    "transcript": "So this is a story about two persons, one female, one male who just work on the street and they meet each other, but accidentally they pick up the wrong preschool and they recognize that they make it wrong when they get home and that's sorry I'm not",
+    "avg_asr_confidence": 0.8489,
+    "word_count_scored": 32,
+    "prosody": {
+      "duration_sec": 27.562,
+      "f0_mean_hz": 181.28,
+      "f0_std_st": 4.359,
+      "f0_range_st": 9.445,
+      "is_monotone": false,
+      "speech_rate_wpm": 102.3,
+      "articulation_rate_sps": 2.86,
+      "pause_count": 3,
+      "avg_pause_sec": 0.96,
+      "npvi_rhythm": 52.62
+    },
+    "issues": [
+      {
+        "word": "recognize",
+        "start_sec": 16.8,
+        "end_sec": 17.14,
+        "asr_confidence": 0.8654575943946838,
+        "canonical_ipa": "ɹ ɛ k ə ɡ n aɪ z",
+        "spoken_ipa": "ɹ ɛ k ʌ n",
+        "gop_score": -8.2181,
+        "phone_edit_ratio": 0.5,
+        "error_type": "multiple",
+        "severity": "medium",
+        "error_detail": "Sai khác đa âm vị (OpenPA 8.1/10, edit=0.50)"
+      },
+      {
+        "word": "that's",
+        "start_sec": 23.3,
+        "end_sec": 25.06,
+        "asr_confidence": 0.8350954055786133,
+        "canonical_ipa": "ð æ t s",
+        "spoken_ipa": "t ʌ s",
+        "gop_score": -9.1192,
+        "phone_edit_ratio": 0.75,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.9/10, edit=0.75)"
+      }
+    ],
+    "review_words": [
+      {
+        "word": "about",
+        "start_sec": 1.08,
+        "end_sec": 1.38,
+        "asr_confidence": 0.9414432644844055,
+        "canonical_ipa": "ə b aʊ t",
+        "spoken_ipa": "ɹ i ʌ b aʊ",
+        "gop_score": -6.4266,
+        "phone_edit_ratio": 0.8,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": null
+      },
+      {
+        "word": "male",
+        "start_sec": 3.46,
+        "end_sec": 3.78,
+        "asr_confidence": 0.9978819489479065,
+        "canonical_ipa": "m eɪ l",
+        "spoken_ipa": "n m eɪ",
+        "gop_score": -6.2383,
+        "phone_edit_ratio": 0.6667,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": null
+      }
+    ],
+    "feedback_vi": "Tổng quan OpenPA: Tổng thể 6.6/10 (Độ chính xác 7.4, Trôi chảy 6.7, Ngữ điệu 6.6). Khía cạnh cần ưu tiên cải thiện nhất là Ngữ điệu & nhịp điệu (6.6/10).\n\nthat's (23.30–25.06 giây). Phiên âm mục tiêu /ð æ t s/, quan sát [t ʌ s]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nrecognize (16.80–17.14 giây). Phiên âm mục tiêu /ɹ ɛ k ə ɡ n aɪ z/, quan sát [ɹ ɛ k ʌ n]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại."
+  },
+  {
+    "audio_file": "suitcase_pnv.wav",
+    "assess_time_sec": 9.76,
+    "feedback_time_sec": 2.05,
+    "scoring_source": "openpa",
+    "cefr_reference_level": "B1",
+    "reason": "Điểm đa khía cạnh (0–10) từ OpenPA (Whisper-medium + LoRA). Mức CEFR chỉ mang tính tham chiếu thử nghiệm, chưa hiệu chỉnh trên nhãn người chấm nói tự do.",
+    "openpa": {
+      "accuracy": 7.7587,
+      "fluency": 7.1505,
+      "prosodic": 7.0426,
+      "total": 6.9199
+    },
+    "transcript": "So in a very big city, two people, a man and a woman were carrying their suitcases which both green and which looked very similar. However, as they were crossing, there was And they picked up their own suitcase and went separate ways. After that, after the man came back to his hotel, he found out that his suitcase contained women clothes, actually a red dress, obviously that suitcase was not his. And similarly, the women found out that she had a tie in her suitcase, so they picked up the wrong suitcase.",
+    "avg_asr_confidence": 0.8933,
+    "word_count_scored": 72,
+    "prosody": {
+      "duration_sec": 71.237,
+      "f0_mean_hz": 162.24,
+      "f0_std_st": 4.409,
+      "f0_range_st": 16.72,
+      "is_monotone": false,
+      "speech_rate_wpm": 77.5,
+      "articulation_rate_sps": 2.33,
+      "pause_count": 12,
+      "avg_pause_sec": 0.991,
+      "npvi_rhythm": 69.81
+    },
+    "issues": [
+      {
+        "word": "ways.",
+        "start_sec": 38.49,
+        "end_sec": 38.97,
+        "asr_confidence": 0.9968323111534119,
+        "canonical_ipa": "w eɪ z",
+        "spoken_ipa": "ʌ t w eɪ",
+        "gop_score": -6.1413,
+        "phone_edit_ratio": 0.75,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 8.7/10, edit=0.75)"
+      },
+      {
+        "word": "suitcase",
+        "start_sec": 46.13,
+        "end_sec": 46.65,
+        "asr_confidence": 0.9970653653144836,
+        "canonical_ipa": "s u t k eɪ s",
+        "spoken_ipa": "s s u t k eɪ",
+        "gop_score": -3.1285,
+        "phone_edit_ratio": 0.3333,
+        "error_type": "multiple",
+        "severity": "medium",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.8/10, edit=0.33)"
+      },
+      {
+        "word": "women",
+        "start_sec": 50.71,
+        "end_sec": 51.47,
+        "asr_confidence": 0.8904370665550232,
+        "canonical_ipa": "w ɪ m ə n",
+        "spoken_ipa": "ʌ m",
+        "gop_score": -13.2025,
+        "phone_edit_ratio": 0.8,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 8.2/10, edit=0.80)"
+      },
+      {
+        "word": "actually",
+        "start_sec": 52.45,
+        "end_sec": 52.73,
+        "asr_confidence": 0.9638396501541138,
+        "canonical_ipa": "æ k ʃ ə l i",
+        "spoken_ipa": "æ k ʃ ʌ l",
+        "gop_score": -4.1738,
+        "phone_edit_ratio": 0.3333,
+        "error_type": "multiple",
+        "severity": "high",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.4/10, edit=0.33)"
+      },
+      {
+        "word": "suitcase",
+        "start_sec": 55.33,
+        "end_sec": 55.73,
+        "asr_confidence": 0.9958945512771606,
+        "canonical_ipa": "s u t k eɪ s",
+        "spoken_ipa": "t s ʊ t k eɪ",
+        "gop_score": -3.3464,
+        "phone_edit_ratio": 0.5,
+        "error_type": "multiple",
+        "severity": "medium",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.9/10, edit=0.50)"
+      },
+      {
+        "word": "suitcase.",
+        "start_sec": 68.75,
+        "end_sec": 69.59,
+        "asr_confidence": 0.9979458451271057,
+        "canonical_ipa": "s u t k eɪ s",
+        "spoken_ipa": "ŋ s ʊ t k eɪ",
+        "gop_score": -3.38,
+        "phone_edit_ratio": 0.5,
+        "error_type": "multiple",
+        "severity": "medium",
+        "error_detail": "Sai khác đa âm vị (OpenPA 7.7/10, edit=0.50)"
+      }
+    ],
+    "review_words": [
+      {
+        "word": "crossing,",
+        "start_sec": 20.84,
+        "end_sec": 21.38,
+        "asr_confidence": 0.981046736240387,
+        "canonical_ipa": "k ɹ ɔ s ɪ ŋ",
+        "spoken_ipa": "k ɹ ɔ s ɪ",
+        "gop_score": -3.108,
+        "phone_edit_ratio": 0.1667,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": "OpenPA word accuracy 8.1/10"
+      },
+      {
+        "word": "similarly,",
+        "start_sec": 57.91,
+        "end_sec": 58.37,
+        "asr_confidence": 0.9571372270584106,
+        "canonical_ipa": "s ɪ m ə l ɚ l i",
+        "spoken_ipa": "n s i m ʌ l ʌ",
+        "gop_score": -7.1136,
+        "phone_edit_ratio": 0.75,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": "OpenPA word accuracy 8.9/10"
+      },
+      {
+        "word": "suitcases",
+        "start_sec": 10.24,
+        "end_sec": 11.44,
+        "asr_confidence": 0.9731164574623108,
+        "canonical_ipa": "s u t k eɪ s ɪ z",
+        "spoken_ipa": "ʌ s ʊ t k eɪ s ɪ",
+        "gop_score": -2.6249,
+        "phone_edit_ratio": 0.375,
+        "error_type": "none",
+        "severity": "none",
+        "error_detail": "OpenPA word accuracy 8.9/10"
+      }
+    ],
+    "feedback_vi": "Tổng quan OpenPA: Tổng thể 6.9/10 (Độ chính xác 7.8, Trôi chảy 7.2, Ngữ điệu 7.0). Khía cạnh cần ưu tiên cải thiện nhất là Ngữ điệu & nhịp điệu (7.0/10).\n\nways (38.49–38.97 giây). Phiên âm mục tiêu /w eɪ z/, quan sát [ʌ t w eɪ]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nwomen (50.71–51.47 giây). Phiên âm mục tiêu /w ɪ m ə n/, quan sát [ʌ m]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nactually (52.45–52.73 giây). Phiên âm mục tiêu /æ k ʃ ə l i/, quan sát [æ k ʃ ʌ l]. Tập từng phần của từ theo phiên âm mục tiêu, rồi ghép các phần và thu lại.\n\nNhịp ngắt nghỉ (Praat): Ghi nhận 12 khoảng dừng (trung bình 0.99 giây/lần). Tập ngắt nghỉ theo cụm ý hoàn chỉnh thay vì dừng đột ngột giữa cụm từ để tăng độ trôi chảy."
+  }
+]

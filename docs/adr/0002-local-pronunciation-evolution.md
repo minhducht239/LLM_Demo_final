@@ -1,5 +1,7 @@
 # Mở rộng luồng đánh giá phát âm local theo 5 trụ cột CEFR
 
+Trạng thái: đầu ra thang CEFR trong tài liệu này đã bị thay thế bởi [ADR-0003](0003-ielts-band-for-examiner.md) (IELTS Pronunciation Band).
+
 Ngày 2026-12-21, nhóm chốt tiếp tục phát triển trên luồng demo **chạy local theo mức phát âm tham chiếu CEFR A2–C1** (tiếp nối [ADR-0001](0001-acoustic-evidence-for-pronunciation.md)) thay vì duy trì song song hai kiến trúc Cloud IELTS và Local CEFR.
 
 Bản demo đầu mới dùng khoảng cách âm vị trung bình (`phone_edit_ratio`) và khóa chặt nhận diện lỗi ở 1 phụ âm thay thế, dẫn đến bỏ sót lỗi lược phụ âm cuối, rút gọn cụm phụ âm và chưa đưa trọng âm, nhịp, ngữ điệu vào đánh giá. Giai đoạn cải tiến mở rộng luồng local theo 5 quyết định:

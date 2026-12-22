@@ -44,7 +44,7 @@ def main() -> None:
         prosody = result.evidence.prosody if result.evidence is not None else None
         card = None
         ex_meta = None
-        if result.evidence is not None and result.level is not None:
+        if result.evidence is not None and result.band_range is not None:
             card = build_evidence_card(result.evidence, result.issues, result.review_words, result.openpa)
             ex_meta = examiner.examine(card, temperature=0.0)
 

@@ -146,7 +146,7 @@ def build_or_load_evidence_cache(so762_n: int = 30, seed: int = 42) -> dict:
                     "sample_id": f"suitcase_{spk}",
                     "speaker": spk,
                     "asr_transcript": res.evidence.transcript,
-                    "cefr_ref": res.level,
+                    "ielts_band_range_ref": list(res.band_range) if res.band_range else None,
                     "openpa": asdict(res.openpa),
                     "prosody": {
                         "duration_sec": p.duration_sec,
@@ -292,7 +292,7 @@ def _prompts_p1(sample: dict) -> tuple[str, str]:
 
 def _prompts_p2(sample: dict) -> tuple[str, str]:
     sys_p = (
-        "Bạn là giám khảo đánh giá phát âm tiếng Anh theo chuẩn CEFR/IELTS. "
+        "Bạn là giám khảo đánh giá phát âm tiếng Anh theo thang IELTS Pronunciation. "
         "QUY TẮC BẮT BUỘC CHỐNG BỊA ĐẶT (ZERO-HALLUCINATION):\n"
         "1. Điểm 'score' PHẢI bám sát openpa_scores_0_10.total (chênh lệch tối đa +-0.5 điểm).\n"
         "2. Danh sách 'cited_issues' CHỈ ĐƯỢC chứa các từ có trong 'detected_word_issues', giữ nguyên "

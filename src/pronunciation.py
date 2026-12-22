@@ -21,21 +21,21 @@ from src.acoustic.openpa_scorer import (
     OpenPAScorer,
     OpenPAUtteranceScore,
     OpenPAWordScore,
-    map_openpa_to_cefr,
 )
+from src.llm.evidence_card import map_openpa_to_ielts_range
+from src.llm.evidence_filter import classify_issue
 from src.acoustic.segmental import is_function_word
 from src.asr.transcriber import WordTimestamp
 from src.schemas import AcousticEvidenceReport, WordPronunciationDetail
 
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "configs" / "config.yaml"
-REFERENCE_LEVELS = ("C1", "B2", "B1", "A2")
 LOGGER = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
 class PronunciationResult:
-    level: str | None
+    band_range: tuple[float, float] | None  # provisional, uncalibrated IELTS band interval
     reason: str
     issues: list[WordPronunciationDetail]
     evidence: AcousticEvidenceReport | None = None
@@ -160,12 +160,11 @@ class PronunciationAssessor:
             issues, review_words = self._fuse_openpa_word_evidence(
                 report, issues, review_words, openpa_result
             )
-            cutoffs = self.openpa_config.get("minimum_total_scores", [8.5, 7.0, 5.5, 0.0])
-            level = map_openpa_to_cefr(openpa_result.utterance.total, cutoffs)
+            band_range, _ = map_openpa_to_ielts_range(openpa_result.utterance.total)
             return PronunciationResult(
-                level,
+                band_range,
                 "Điểm đa khía cạnh (0–10) từ OpenPA (Whisper-medium + LoRA). "
-                "Mức CEFR chỉ mang tính tham chiếu thử nghiệm, chưa hiệu chỉnh trên nhãn người chấm nói tự do.",
+                "Band IELTS tham chiếu (chưa hiệu chỉnh) chỉ mang tính thử nghiệm, chưa đối chiếu với nhãn giám khảo cho nói tự do.",
                 issues,
                 report,
                 review_words,
@@ -174,22 +173,26 @@ class PronunciationAssessor:
                 scoring_source="openpa",
             )
 
-        # Fallback segmental proxy for the CEFR articulation descriptor.
+        # Fallback segmental proxy: coarse IELTS band interval from mean phone edit ratio.
         mean_edit_ratio = sum(edit_ratios) / len(edit_ratios)
-        level = next(
-            level
-            for level, maximum in zip(REFERENCE_LEVELS, self.config["maximum_mean_phone_edit_ratios"], strict=True)
-            if mean_edit_ratio <= maximum
-        )
+        band_range = self._band_range_from_edit_ratio(mean_edit_ratio)
         return PronunciationResult(
-            level,
-            "Mức thử nghiệm theo tiêu chí phát âm rõ của CEFR. Các ngưỡng A2–C1 chưa được "
-            "kiểm chứng bằng nhãn phát âm do người chấm.",
+            band_range,
+            "Band IELTS tham chiếu (chưa hiệu chỉnh) ước lượng thô từ mức chênh lệch âm vị. "
+            "Các ngưỡng chưa được kiểm chứng bằng nhãn phát âm của giám khảo.",
             issues,
             report,
             review_words,
             scoring_source="segmental_proxy",
         )
+
+    def _band_range_from_edit_ratio(self, mean_edit_ratio: float) -> tuple[float, float]:
+        rows = self.config["ielts_band_range_by_mean_phone_edit_ratio"]
+        for maximum, low, high in rows:
+            if mean_edit_ratio <= maximum:
+                return (float(low), float(high))
+        _, low, high = rows[-1]
+        return (float(low), float(high))
 
     def _fuse_openpa_word_evidence(
         self,
@@ -233,16 +236,12 @@ class PronunciationAssessor:
             r_idx = rep_idx_by_span.get((iss.start_sec, iss.end_sec))
             ow = openpa_by_rep.get(r_idx) if r_idx is not None else None
             o_acc = ow.accuracy if ow is not None else None
-            n_canon = len(iss.canonical_ipa.split())
-            demote_reason = None
-            if iss.asr_confidence < 0.90:
-                demote_reason = f"ASR conf thấp ({iss.asr_confidence:.2f})"
-            elif n_canon <= 2 and iss.error_type == "deletion":
-                demote_reason = "từ ngắn <= 2 âm vị"
-            elif o_acc is not None and o_acc >= 8.0 and (iss.phone_edit_ratio or 0.0) >= 0.50:
-                demote_reason = f"tín hiệu mâu thuẫn (OpenPA {o_acc:.1f}/10 vs edit {iss.phone_edit_ratio:.2f})"
+            action, demote_reason = classify_issue(iss, openpa_score=o_acc)
+            if action == "drop":
+                issue_spans.add((iss.start_sec, iss.end_sec))  # noise: neither confirmed nor review
+                continue
 
-            if demote_reason is not None:
+            if action == "review":
                 review_candidates.append(
                     (o_acc if o_acc is not None else 8.5, iss.model_copy(update={"error_detail": demote_reason}))
                 )

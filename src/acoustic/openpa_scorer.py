@@ -29,18 +29,6 @@ DEFAULT_OPENPA_REPO = "fuann/openpa"
 DEFAULT_LOCAL_DIR = Path(__file__).resolve().parents[2] / "checkpoints" / "openpa"
 SCORE_TOKEN = "<score>"
 UTTERANCE_LABELS = ("accuracy", "fluency", "prosodic", "total")
-CEFR_LEVELS = ("C1", "B2", "B1", "A2")
-
-
-def map_openpa_to_cefr(
-    total_score: float,
-    minimum_total_scores: Sequence[float] = (8.5, 7.0, 5.5, 0.0),
-) -> str:
-    """Map an OpenPA 0-10 total score to an experimental CEFR reference band."""
-    for level, minimum in zip(CEFR_LEVELS, minimum_total_scores, strict=True):
-        if total_score >= minimum:
-            return level
-    return CEFR_LEVELS[-1]
 
 
 @dataclass(frozen=True)

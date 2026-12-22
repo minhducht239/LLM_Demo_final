@@ -1,18 +1,22 @@
 import os
+from functools import lru_cache
 from langchain_openai import ChatOpenAI
 from langchain_aws import ChatBedrock
 
-client = ChatBedrock(
-    model_id="amazon.nova-pro-v1:0",
-    temperature=0.0,
-    max_tokens=1024,
-    aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-    aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY")
-)
+@lru_cache(maxsize=1)
+def get_client() -> ChatBedrock:
+    """Bedrock chat client, created on first use."""
+    return ChatBedrock(
+        model_id="amazon.nova-pro-v1:0",
+        temperature=0.0,
+        max_tokens=1024,
+        aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
+        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
+    )
 
 def llm(prompt: str, max_tokens: int = 1024) -> str:
     """Plain str -> str call; used by ConversationMemory for summaries/rewrites."""
-    return client.invoke(prompt, max_tokens=max_tokens).content
+    return get_client().invoke(prompt, max_tokens=max_tokens).content
 
 def query_transformation(query:str) -> str:
     HyDE_PROMPT = f"""

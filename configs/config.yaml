@@ -31,8 +31,9 @@ pronunciation_reference:
   minimum_scored_words: 12
   minimum_word_coverage: 0.50
   minimum_asr_confidence: 0.65
-  # C1, B2, B1, A2. Experimental segmental thresholds, not fitted to CEFR labels.
-  maximum_mean_phone_edit_ratios: [0.10, 0.23, 0.38, 1.0]
+  # Fallback (no OpenPA): rows of [max mean phone_edit_ratio, band_low, band_high] -> provisional IELTS
+  # Pronunciation band interval. UNCALIBRATED: not fitted to examiner-labelled IELTS data.
+  ielts_band_range_by_mean_phone_edit_ratio: [[0.10, 7.0, 8.0], [0.23, 6.0, 7.0], [0.38, 5.0, 6.0], [1.0, 4.0, 5.0]]
   review_minimum_phone_edit_ratio: 0.50
   review_minimum_asr_confidence: 0.90
 
@@ -41,8 +42,6 @@ openpa:
   model_path: "checkpoints/openpa"
   device: "cuda"
   max_chunk_sec: 28.0
-  # C1, B2, B1, A2. Experimental OpenPA total-score (0-10) cutoffs, not yet calibrated to S&I CEFR labels.
-  minimum_total_scores: [8.5, 7.0, 5.5, 0.0]
   # Balanced Precision-Recall joint thresholds (Stage 3 KoelLabs + Stage 5 OpenPA word accuracy)
   fusion_edit_ratio_min: 0.33
   fusion_openpa_word_max: 8.8
@@ -65,7 +64,7 @@ lora:
   checkpoint_dir: "checkpoints/wavlm_lora_so762"
 
 rag:
-  kb_path: "data/rag_kb/ielts_pronunciation_rubric.json"
+  kb_path: "data/rag_kb"
   embedding_model: "sentence-transformers/all-MiniLM-L6-v2"
   top_k_rubric: 3
   top_k_anchors: 2

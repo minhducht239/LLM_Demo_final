@@ -1,4 +1,6 @@
 import json
+from functools import lru_cache
+
 import boto3
 from botocore.exceptions import ClientError
 from qdrant_client import QdrantClient
@@ -13,16 +15,23 @@ BUCKET = "roadmap-bucket-amz"
 KEY = "embeddings/chunks_embedded.json"
 
 
-s3 = boto3.client("s3", region_name="us-east-1")
+@lru_cache(maxsize=1)
+def get_s3():
+    """S3 client, created on first use."""
+    return boto3.client("s3", region_name="us-east-1")
 
-client = QdrantClient(
-    url="https://6a06de1c-5bdc-436b-ac98-26b651d6ab7b.us-west-1-0.aws.cloud.qdrant.io",
-    api_key=os.getenv("QDRANT_API_KEY"),
-    timeout=120,
-)
+
+@lru_cache(maxsize=1)
+def get_client() -> QdrantClient:
+    """Qdrant client, created on first use (endpoint from QDRANT_URL)."""
+    url = os.getenv("QDRANT_URL")
+    if not url:
+        raise RuntimeError("QDRANT_URL is not set")
+    return QdrantClient(url=url, api_key=os.getenv("QDRANT_API_KEY"), timeout=120)
 
 
 def save_chunks(chunks: list[dict]) -> None:
+    client = get_client()
     if not client.collection_exists("chunks_collection"):
         client.create_collection(
             collection_name="chunks_collection",

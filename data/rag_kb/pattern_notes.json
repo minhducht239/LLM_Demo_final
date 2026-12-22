@@ -179,6 +179,50 @@
         "She fixed the cracked screen and tested the sound."
       ]
     },
+    "del_final_cluster:ʃt": {
+      "title_vi": "Rút gọn cụm cuối /ʃt/ (ví dụ: rushed, washed, finished)",
+      "functional_load": "medium",
+      "articulation_tip_vi": "Đặt lưỡi gần lợi sau để đọc /ʃ/ xì nhẹ, rồi chạm nhanh đầu lưỡi vào lợi trên cho /t/ ở cuối từ; giữ cả hai âm thay vì bỏ /t/ hoặc nuốt /ʃ/.",
+      "minimal_pairs": ["rushed / rush", "washed / wash", "finished / finish"],
+      "practice_sentences": [
+        "She rushed to finish the report before the meeting started.",
+        "He washed the dishes and polished the wooden table.",
+        "The team finished the project after a long, tough week."
+      ]
+    },
+    "del_final_cluster:st": {
+      "title_vi": "Rút gọn cụm cuối /st/ (ví dụ: list, test, cost, last)",
+      "functional_load": "high",
+      "articulation_tip_vi": "Giữ /s/ xì gọn rồi chạm đầu lưỡi vào lợi trên cho /t/ liền sau, không để /t/ biến mất ở cuối từ; đọc chậm hai âm trước, sau đó tăng tốc dần.",
+      "minimal_pairs": ["lest / less", "last / lass", "mist / miss"],
+      "practice_sentences": [
+        "The test results were posted on the last day of the list.",
+        "Please fast-check the cost before you ask the boss.",
+        "She has the best list of must-visit places in the west."
+      ]
+    },
+    "cluster_onset:st": {
+      "title_vi": "Lược bỏ /s/ trong cụm phụ âm đầu /st/ (ví dụ: stop, start, study)",
+      "functional_load": "high",
+      "articulation_tip_vi": "Đọc /s/ xì nhẹ trước, rồi nối ngay sang /t/ không bật hơi mạnh; tránh phát âm thành /t/ đơn lẻ như 'top'. Luyện bằng cách đọc chậm 'sss-t' rồi bỏ dần khoảng dừng.",
+      "minimal_pairs": ["stop / top", "star / tar", "still / till"],
+      "practice_sentences": [
+        "Stop by the station to start the study session.",
+        "The star student still stays late to study the story.",
+        "Steady steps still count when you stay on the path."
+      ]
+    },
+    "cluster_onset:str": {
+      "title_vi": "Lược bỏ âm trong cụm phụ âm đầu /str/ (ví dụ: street, strong, strategy)",
+      "functional_load": "medium",
+      "articulation_tip_vi": "Giữ ba âm liên tiếp /s/-/t/-/ɹ/: xì nhẹ, chạm lợi, rồi cuốn lưỡi nhẹ cho /ɹ/; đọc chậm từng âm trước khi nối thành một nhịp liền mạch.",
+      "minimal_pairs": ["street / treat", "strong / tong", "string / ting"],
+      "practice_sentences": [
+        "The strong strategy helped the team cross the busy street.",
+        "Strict rules stretched the budget but strengthened the project.",
+        "Straight roads stretch across the stream to the strong structure."
+      ]
+    },
     "multi_phone": {
       "title_vi": "Sai lệch đồng thời nhiều âm vị trong từ nội dung",
       "functional_load": "high",

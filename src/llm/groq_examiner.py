@@ -5,10 +5,9 @@ from __future__ import annotations
 import json
 import os
 import time
-from typing import Optional
+from typing import Any, Optional
 
 from src.llm.prompts import SYSTEM_PROMPT_BASE, build_user_prompt
-from src.rag.retriever import RubricRAGRetriever
 from src.schemas import AcousticEvidenceReport, ConfigID, ExaminerOutput, LoRAScoreResult
 
 
@@ -20,14 +19,14 @@ class GroqPronunciationExaminer:
         api_key: Optional[str] = None,
         llm_model: str = "llama-3.3-70b-versatile",
         fast_llm_model: str = "llama-3.1-8b-instant",
-        retriever: Optional[RubricRAGRetriever] = None,
+        retriever: Optional[Any] = None,  # any object with retrieve_context(evidence, estimated_band) -> str
         max_retries: int = 4,
         retry_backoff_sec: float = 2.0,
     ):
         self.api_key = api_key or os.getenv("GROQ_API_KEY")
         self.llm_model = llm_model
         self.fast_llm_model = fast_llm_model
-        self.retriever = retriever or RubricRAGRetriever()
+        self.retriever = retriever
         self.max_retries = max_retries
         self.retry_backoff_sec = retry_backoff_sec
 
@@ -48,7 +47,7 @@ class GroqPronunciationExaminer:
 
         model_name = self.fast_llm_model if config_id == "B1" else self.llm_model
         rag_context = None
-        if config_id in ("B1", "P3", "P5"):
+        if config_id in ("B1", "P3", "P5") and self.retriever is not None:
             est_band = lora_result.calibrated_ielts_band if lora_result else None
             rag_context = self.retriever.retrieve_context(evidence=evidence, estimated_band=est_band)
 

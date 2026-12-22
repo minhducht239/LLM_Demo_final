@@ -19,6 +19,8 @@ demo_bundle/
 └── README.md                # File hướng dẫn này
 ```
 
+> **Lưu ý:** Thư mục `audio/` và `outputs/` không được đưa lên git (đã nằm trong `.gitignore`), nên cần tự chuẩn bị các file này cục bộ trước khi chạy CLI. Giao diện demo offline của app dùng `data/demo/demo_results.json` thay thế và không cần hai thư mục này.
+
 ---
 
 ## 2. Yêu cầu trước khi chạy
@@ -46,7 +48,7 @@ Sau khi mở trình duyệt:
 1. Chọn chế độ **Đánh giá bản thu** ở thanh bên trái.
 2. Chọn **Tệp âm thanh** → tải 1 trong 3 file trong `demo_bundle/audio/` (hoặc chọn **Micrô** để thu giọng thật).
 3. Bấm **Đánh giá phát âm** để xem:
-   - **4 điểm đa khía cạnh OpenPA (`0–10`)**: Tổng thể, Độ chính xác, Độ trôi chảy, Ngữ điệu + mức tham chiếu CEFR.
+   - **4 điểm đa khía cạnh OpenPA (`0–10`)**: Tổng thể, Độ chính xác, Độ trôi chảy, Ngữ điệu + Band IELTS tham chiếu (chưa hiệu chỉnh).
    - **Lỗi phát âm nghi ngờ / Từ nên nghe lại** kèm mốc thời gian, phiên âm IPA và nút **Nghe lại từng từ**.
    - **Phân tích ngữ điệu & nhịp điệu (Praat)**: biểu đồ cao độ $F_0$, tốc độ nói (WPM), số khoảng dừng.
    - **Gợi ý luyện phát âm tiếng Việt** tổng hợp từ cả 3 nguồn bằng chứng.
@@ -66,10 +68,10 @@ Kết quả sẽ tự động được ghi đè vào:
 
 ## 4. Tóm tắt kết quả mẫu (từ `outputs/demo_results.json`)
 
-| Bản thu | Thời lượng | Thời gian chạy (RTX 4060) | OpenPA (`Acc / Flu / Pro / Total`) | CEFR tham chiếu | Praat nổi bật | Lỗi Tầng 3+5 (cân đối P/R) & Từ nên nghe lại |
+| Bản thu | Thời lượng | Thời gian chạy (RTX 4060) | OpenPA (`Acc / Flu / Pro / Total`) | Band IELTS tham chiếu (chưa hiệu chỉnh) | Praat nổi bật | Lỗi Tầng 3+5 (cân đối P/R) & Từ nên nghe lại |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
-| `suitcase_hjk.wav` (Hàn, Nữ) | `68.7s` | `34.3s` *(cold load)* | `7.91 / 7.19 / 7.10 / 7.14` | **B2** | `132 WPM`, `nPVI = 60.0`, `9` khoảng dừng (`0.58s`) | `6` lỗi: `rush` (`/ʌ/→/ɑ/`), `rushed`, `suitcase` (`67.66s`, `/u/→/ʊ/`), `suitcase` (`40.08s`, vấp `sc`), `wrong`, `woman` |
-| `suitcase_hqtv.wav` (Việt, Nam) | `27.6s` | **`4.2s`** *(warm)* | `7.45 / 6.69 / 6.63 / 6.63` | **B1** | `102 WPM`, `3` khoảng dừng (`0.96s`) | `2` lỗi (100% khớp GT): `recognize` (`8.1/10`), `that's` (`7.9/10`); Nghe lại: `about`, `male` |
-| `suitcase_pnv.wav` (Việt, Nữ) | `71.2s` | **`9.8s`** *(warm)* | `7.76 / 7.15 / 7.04 / 6.92` | **B1** | `78 WPM`, `12` khoảng dừng (`0.99s`) | `6` lỗi: `suitcase` (`46.13s` khớp GT `/u/→/ʊ/`), `ways`, `women`, `actually`, `suitcase` (`55.3s`, `68.7s`); Nghe lại: `crossing`, `similarly`, `suitcases` |
+| `suitcase_hjk.wav` (Hàn, Nữ) | `68.7s` | `34.3s` *(cold load)* | `7.91 / 7.19 / 7.10 / 7.14` | **6.0–7.0** | `132 WPM`, `nPVI = 60.0`, `9` khoảng dừng (`0.58s`) | `6` lỗi: `rush` (`/ʌ/→/ɑ/`), `rushed`, `suitcase` (`67.66s`, `/u/→/ʊ/`), `suitcase` (`40.08s`, vấp `sc`), `wrong`, `woman` |
+| `suitcase_hqtv.wav` (Việt, Nam) | `27.6s` | **`4.2s`** *(warm)* | `7.45 / 6.69 / 6.63 / 6.63` | **5.5–6.5** | `102 WPM`, `3` khoảng dừng (`0.96s`) | `2` lỗi (100% khớp GT): `recognize` (`8.1/10`), `that's` (`7.9/10`); Nghe lại: `about`, `male` |
+| `suitcase_pnv.wav` (Việt, Nữ) | `71.2s` | **`9.8s`** *(warm)* | `7.76 / 7.15 / 7.04 / 6.92` | **5.5–6.5** | `78 WPM`, `12` khoảng dừng (`0.99s`) | `6` lỗi: `suitcase` (`46.13s` khớp GT `/u/→/ʊ/`), `ways`, `women`, `actually`, `suitcase` (`55.3s`, `68.7s`); Nghe lại: `crossing`, `similarly`, `suitcases` |
 
-> **Lưu ý khoa học:** Mức CEFR (`A2–C1`) trong demo là mức tham chiếu thử nghiệm quy đổi từ điểm tổng thể `OpenPA (0–10)`, chưa hiệu chỉnh trên nhãn người chấm nói tự do (`Speak & Improve`).
+> **Lưu ý khoa học:** Khoảng Band IELTS trong demo là mức tham chiếu thử nghiệm quy đổi từ điểm tổng thể `OpenPA (0–10)`, chưa hiệu chỉnh trên nhãn giám khảo cho nói tự do.

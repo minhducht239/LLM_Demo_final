@@ -268,6 +268,11 @@ def _deterministic_fallback_output(card: EvidenceCard, retriever: DeterministicI
     )
 
 
+def _remaining_violations(output: IELTSExaminerOutput, card: EvidenceCard, forbidden: list[str]) -> list[str]:
+    """Violations still present in an (already sanitized) output, re-validated without sanitizing."""
+    return validate_examiner_output(output.model_dump(), card, forbidden, sanitize=False).violations
+
+
 class IELTSLLMExaminer:
     """Model-agnostic IELTS Pronunciation Examiner (B2 + B3 + B4)."""
 
@@ -350,7 +355,7 @@ class IELTSLLMExaminer:
                     passed_first_try=False,
                     retries_used=1,
                     violations_first_try=check1.violations,
-                    final_violations=check2.violations,
+                    final_violations=_remaining_violations(check2.output, card, forbidden),
                     latency_sec=round(time.perf_counter() - t0, 3),
                     selected_anchor_ids=retrieved["selected_anchor_ids"],
                 )
@@ -364,7 +369,7 @@ class IELTSLLMExaminer:
             passed_first_try=False,
             retries_used=1,
             violations_first_try=check1.violations,
-            final_violations=sanitized1.violations,
+            final_violations=_remaining_violations(final_out, card, forbidden),
             latency_sec=round(time.perf_counter() - t0, 3),
             selected_anchor_ids=retrieved["selected_anchor_ids"],
         )

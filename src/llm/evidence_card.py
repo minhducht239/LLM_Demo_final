@@ -115,6 +115,8 @@ def build_evidence_card(
     prosody_norms_path: Path = DEFAULT_PROSODY_NORMS,
     pattern_notes_path: Path = DEFAULT_PATTERN_NOTES,
     max_patterns: int = 5,
+    band_range: tuple[float, float] | None = None,
+    scored_words: int | None = None,
 ) -> EvidenceCard:
     """Build deterministic EvidenceCard & rendered `<candidate_report>` block."""
     norms = json.loads(prosody_norms_path.read_text(encoding="utf-8")) if prosody_norms_path.is_file() else {}
@@ -208,11 +210,17 @@ def build_evidence_card(
             f"fluency {openpa.fluency:.1f} | prosodic {openpa.prosodic:.1f}"
         )
     else:
-        band_range, band_center = (5.0, 6.0), 5.5
-        score_line = "OpenPA: không khả dụng (dùng khoảng tham chiếu mặc định)"
+        if band_range is not None:
+            band_range = (float(band_range[0]), float(band_range[1]))
+            band_center = round((band_range[0] + band_range[1]) / 2 * 2) / 2
+            score_line = "OpenPA: không khả dụng (dùng khoảng band từ phân tích âm vị)"
+        else:
+            band_range, band_center = (5.0, 6.0), 5.5
+            score_line = "OpenPA: không khả dụng (dùng khoảng tham chiếu mặc định)"
 
     # 5. Data quality note
-    scored_words = len([w for w in report.words if w.phone_edit_ratio is not None])
+    if scored_words is None:
+        scored_words = len([w for w in report.words if w.phone_edit_ratio is not None])
     quality_flags = [f"asr_conf {report.avg_asr_confidence:.2f}", f"scored_words {scored_words}"]
     if p.duration_sec < 35.0 or scored_words < 40:
         quality_flags.append("clip ngắn — hạn chế kết luận mạnh")

@@ -65,7 +65,7 @@
     {
       "id": "anchor_b6_mixed",
       "band": 6.0,
-      "dominant_patterns": ["sub:ʌ>ɑ", "del_final_cluster"],
+      "dominant_patterns": ["sub:ʌ>ɑ", "del_final_cluster:ʃt"],
       "prosody_profile": "moderate_natural",
       "source_note": "authored by team, structure modeled on IELTS public descriptors",
       "example_output": {
@@ -106,7 +106,7 @@
           {"indicator": "control", "evidence_ids": ["P1"], "judgement": "Kiểm soát nhìn chung tốt nhưng vẫn lặp lại một mẫu nguyên âm cụ thể (P1).", "status": "assessed"},
           {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Tốc độ nói và biến thiên cao độ tự nhiên, hỗ trợ tốt cho mạch kể chuyện.", "status": "assessed"},
           {"indicator": "chunking", "evidence_ids": [], "judgement": "Chia cụm mạch lạc, không có ngập ngừng kéo dài bất thường.", "status": "assessed"},
-          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Dễ hiểu rõ ràng xuyên suốt bài nói, hầu như không đòi hỏi nỗ lực giải mã.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "Dễ hiểu phần lớn bài nói, nhưng đôi lúc người nghe cần nỗ lực nhỏ để bắt kịp từ khóa bị lệch âm (P1).", "status": "assessed"},
           {"indicator": "l1_accent_effect", "evidence_ids": [], "judgement": "Dấu ấn L1 nhẹ và không ảnh hưởng đáng kể tới việc hiểu.", "status": "assessed"}
         ],
         "rubric_justification": "Bài nói vượt trội Band 6 nhờ độ trôi chảy, chia cụm và độ dễ hiểu cao xuyên suốt, nhưng mẫu lỗi nguyên âm P1 lặp lại khiến mức kiểm soát chưa hoàn toàn ổn định ở Band 7.",
@@ -147,6 +147,36 @@
         "practice_drills": [
           "Luyện đọc câu dài nhấn mạnh từ nội dung và giảm nhẹ âm tiết không trọng âm về /ə/.",
           "Ghi âm đoạn kể chuyện 1 phút và kiểm tra độ mượt của nhịp câu."
+        ]
+      }
+    },
+    {
+      "id": "anchor_b7_fricatives",
+      "band": 7.0,
+      "dominant_patterns": ["sub:θ>s", "sub:z>s"],
+      "prosody_profile": "fluent_expressive",
+      "source_note": "authored by team, structure modeled on IELTS public descriptors",
+      "example_output": {
+        "pronunciation_band": 7.0,
+        "band_range_used": [6.5, 7.5],
+        "indicator_assessment": [
+          {"indicator": "range_of_features", "evidence_ids": ["P1"], "judgement": "Vận dụng linh hoạt nhiều đặc trưng ngữ âm, chỉ có nhóm âm xát còn chưa ổn định (P1).", "status": "assessed"},
+          {"indicator": "control", "evidence_ids": ["P1", "P2"], "judgement": "Kiểm soát đa số âm xát tốt; thỉnh thoảng âm liên răng và âm hữu thanh cuối từ bị đổi sang âm vô thanh tương ứng (P1, P2).", "status": "assessed"},
+          {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "Nhấn ý bằng cao độ và độ dài âm tiết tự nhiên, tạo biến thiên rõ trong câu kể dài.", "status": "assessed"},
+          {"indicator": "chunking", "evidence_ids": [], "judgement": "Các khoảng dừng ngắn đặt đúng ranh giới mệnh đề, mạch nói đều và rõ.", "status": "assessed"},
+          {"indicator": "intelligibility", "evidence_ids": [], "judgement": "Người nghe theo dõi trọn vẹn ý trả lời, hầu như không phải đoán từ.", "status": "assessed"},
+          {"indicator": "l1_accent_effect", "evidence_ids": ["P2"], "judgement": "Dấu ấn L1 nhẹ, chỉ xuất hiện ở vài âm xát khi nói nhanh (P2).", "status": "assessed"}
+        ],
+        "rubric_justification": "Bài nói ở mức Band 7 với mạch nói mạch lạc và khả năng nhấn ý tốt; hai mẫu âm xát P1 và P2 xuất hiện thưa, chưa làm giảm đáng kể độ dễ hiểu.",
+        "priority_patterns": [
+          {"id": "P2", "why": "Âm xát hữu thanh cuối từ bị vô thanh hóa có thể làm lệch số nhiều hoặc dạng động từ, nên ưu tiên hơn."},
+          {"id": "P1", "why": "Âm liên răng đọc thành /s/ có độ tải chức năng thấp, chỉ cần luyện thêm để đồng đều."}
+        ],
+        "review_suggestions": ["thought 16.80s", "zones 31.05s"],
+        "feedback_vi": "Về phát âm, bài nói được chấm Band 7.0, nằm giữa vùng tham chiếu 6.5–7.5. Bạn nói mạch lạc, nhấn ý rõ bằng cao độ và độ dài âm tiết, chia cụm đúng chỗ và người nghe theo dõi trọn vẹn câu trả lời. Sai lệch còn lại xuất hiện thưa và tập trung ở nhóm âm xát: âm liên răng đôi khi bị đọc thành /s/ (P1), còn âm hữu thanh ở cuối từ chuyển thành vô thanh khi nói nhanh (P2). Nhóm P2 nên ưu tiên hơn vì có thể làm lệch dạng số nhiều hoặc thì của động từ. Để tiến gần Band 7.5, bạn cần giữ dây thanh rung đến hết các âm hữu thanh cuối từ và đặt đầu lưỡi nhẹ giữa hai răng khi gặp âm /θ/ trong các từ nội dung dài.",
+        "practice_drills": [
+          "Đọc danh sách cặp từ có /θ/ và /s/ rồi ghi âm để đối chiếu sự khác biệt.",
+          "Nói các câu ngắn kết thúc bằng âm hữu thanh, giữ dây thanh rung đến hết âm."
         ]
       }
     }

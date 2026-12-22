@@ -1,6 +1,7 @@
 from pathlib import Path
 import base64
 import os
+from functools import lru_cache
 
 import pymupdf
 from dotenv import load_dotenv
@@ -9,12 +10,15 @@ from langchain_openai import ChatOpenAI
 
 load_dotenv()
 
-client = ChatOpenAI(
-    model_name="gpt-6-luna",
-    temperature=0.0,
-    max_tokens=4096,
-    openai_api_key=os.getenv("OPENAI_API_KEY")
-)
+@lru_cache(maxsize=1)
+def get_client() -> ChatOpenAI:
+    """OCR vision client, created on first use."""
+    return ChatOpenAI(
+        model_name="gpt-6-luna",
+        temperature=0.0,
+        max_tokens=4096,
+        openai_api_key=os.getenv("OPENAI_API_KEY"),
+    )
 
 OCR_PROMPT = (
     """
@@ -32,7 +36,7 @@ def ocr_page(page: pymupdf.Page, dpi: int = 200) -> str:
         {"type": "text", "text": OCR_PROMPT},
         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{img_b64}"}},
     ])
-    return client.invoke([message]).content
+    return get_client().invoke([message]).content
 
 
 def load_document(data_dir: str) -> list[dict]:

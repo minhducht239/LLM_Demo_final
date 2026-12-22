@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -20,7 +21,7 @@ from src.eval.metrics import (
 )
 from src.llm.prompts import build_user_prompt
 from src.lora_scorer.infer_lora import build_lora_result
-from src.rag.retriever import RubricRAGRetriever
+from src.rag.retriever import DeterministicIELTSRetriever
 from src.schemas import AcousticEvidenceReport, ExaminerOutput, LoRAScoreResult
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,10 +43,10 @@ def test_mock_contracts_validate():
 def test_rag_and_prompts_build():
     evidence = AcousticEvidenceReport.model_validate(json.loads((MOCKS / "sample_evidence.json").read_text(encoding="utf-8")))
     lora = LoRAScoreResult.model_validate(json.loads((MOCKS / "sample_lora.json").read_text(encoding="utf-8")))
-    retriever = RubricRAGRetriever(ROOT / "data" / "rag_kb" / "ielts_pronunciation_rubric.json")
-    ctx = retriever.retrieve_context(evidence=evidence, estimated_band=6.0, top_k_bands=3)
+    card = SimpleNamespace(band_center=6.0, confirmed_patterns=[], prosody_profile="")
+    ctx = DeterministicIELTSRetriever().retrieve_blocks(card)["rubric_xml"]
     assert "Band 6" in ctx
-    assert "Functional Load" in ctx
+    assert "<rubric>" in ctx
 
     prompt_b0 = build_user_prompt("B0", evidence.transcript)
     prompt_p5 = build_user_prompt("P5", evidence.transcript, evidence=evidence, rag_context=ctx, lora_result=lora)

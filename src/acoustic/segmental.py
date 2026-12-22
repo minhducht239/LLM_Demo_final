@@ -353,6 +353,23 @@ def _ctc_phone_forced_align(
     return out
 
 
+def _onset_cluster(expected: tuple[str, ...]) -> tuple[str, ...]:
+    """Leading run of consonants (2 to 3 phones), or () if the word has no onset cluster."""
+    run: list[str] = []
+    for phone in expected[:3]:
+        if phone not in _CONSONANTS:
+            break
+        run.append(phone)
+    return tuple(run) if len(run) >= 2 else ()
+
+
+def _final_cluster(expected: tuple[str, ...]) -> str | None:
+    """Last two phones joined (e.g. 'ʃt') if both are consonants, else None."""
+    if len(expected) >= 2 and expected[-2] in _CONSONANTS and expected[-1] in _CONSONANTS:
+        return expected[-2] + expected[-1]
+    return None
+
+
 def _infer_pattern_key(
     expected: tuple[str, ...],
     spoken: tuple[str, ...],
@@ -362,8 +379,12 @@ def _infer_pattern_key(
     if error_type == "substitution" and changed is not None:
         return f"sub:{expected[changed]}>{spoken[changed]}"
     if error_type == "deletion" and changed is not None:
-        if len(expected) >= 2 and expected[-2] in _CONSONANTS and expected[-1] in _CONSONANTS:
-            return "del_final_cluster"
+        onset = _onset_cluster(expected)
+        if onset and changed < len(onset):
+            return f"cluster_onset:{''.join(onset)}"
+        final = _final_cluster(expected)
+        if final is not None:
+            return f"del_final_cluster:{final}"
         return f"del_final:{expected[changed]}"
     if error_type == "multiple":
         ops = align_phonemes(expected, spoken, allow_allophones=True)
@@ -374,8 +395,13 @@ def _infer_pattern_key(
         if subs and any(op.canonical in _VOWELS and op.spoken in _VOWELS for op in subs):
             vsub = next(op for op in subs if op.canonical in _VOWELS and op.spoken in _VOWELS)
             return f"sub:{vsub.canonical}>{vsub.spoken}"
-        if len(expected) >= 2 and expected[-2] in _CONSONANTS and expected[-1] in _CONSONANTS and dels:
-            return "del_final_cluster"
+        if dels:
+            onset = _onset_cluster(expected)
+            if onset and any(op.canonical in onset for op in dels):
+                return f"cluster_onset:{''.join(onset)}"
+            final = _final_cluster(expected)
+            if final is not None:
+                return f"del_final_cluster:{final}"
         return "multi_phone"
     return None
 
