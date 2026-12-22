@@ -177,24 +177,24 @@ def build_evidence_card(
     dur_min = max(p.duration_sec / 60.0, 1e-3)
     pauses_pm = p.pause_count / dur_min
 
-    wpm_pct, wpm_zone = _percentile_band_label(p.speech_rate_wpm, metrics_cfg["speech_rate_wpm"]) if "speech_rate_wpm" in metrics_cfg else ("N/A", "mid")
     pause_pct, pause_zone = _percentile_band_label(p.avg_pause_sec, metrics_cfg["avg_pause_sec"]) if "avg_pause_sec" in metrics_cfg else ("N/A", "mid")
     ppm_pct, ppm_zone = _percentile_band_label(pauses_pm, metrics_cfg["pauses_per_min"]) if "pauses_per_min" in metrics_cfg else ("N/A", "mid")
     f0_pct, f0_zone = _percentile_band_label(p.f0_std_st, metrics_cfg["f0_std_st"]) if "f0_std_st" in metrics_cfg else ("N/A", "mid")
 
+    # Deliberately omit speech_rate (WPM) and articulation_rate (SPS) from LLM prompt:
+    # speaking speed belongs to Fluency, not IELTS Pronunciation.
     prosody_lines = [
-        f"speech_rate {p.speech_rate_wpm:.1f} wpm -> {wpm_pct} | articulation {p.articulation_rate_sps:.2f} sps",
         f"pauses {p.pause_count} lần ({pauses_pm:.1f}/phút -> {ppm_pct}), TB {p.avg_pause_sec:.2f}s -> {pause_pct}",
         f"f0_std {p.f0_std_st:.2f} st -> {f0_pct} (monotone={p.is_monotone})",
     ]
 
     conclusions: list[str] = []
-    if wpm_zone == "low" or pause_zone == "high" or ppm_zone == "high":
-        conclusions.append("có dấu hiệu tốc độ chậm hoặc ngập ngừng/dừng dài giữa cụm")
-        prosody_profile = "slow_halting" if wpm_zone == "low" and pause_zone == "high" else "slow_pauses"
+    if pause_zone == "high" or ppm_zone == "high":
+        conclusions.append("có dấu hiệu ngập ngừng/dừng dài giữa cụm")
+        prosody_profile = "slow_halting" if pause_zone == "high" and ppm_zone == "high" else "slow_pauses"
     else:
         conclusions.append("không có dấu hiệu ngập ngừng kéo dài bất thường")
-        prosody_profile = "fluent_balanced" if wpm_zone in ("mid", "high") and pause_zone == "low" else "moderate_natural"
+        prosody_profile = "fluent_balanced" if pause_zone == "low" else "moderate_natural"
 
     if p.is_monotone or f0_zone == "low":
         conclusions.append("biến thiên cao độ thấp (hơi đều giọng)")
@@ -226,7 +226,7 @@ def build_evidence_card(
         quality_flags.append("clip ngắn — hạn chế kết luận mạnh")
     if report.avg_asr_confidence < 0.86:
         quality_flags.append("độ tin cậy ASR trung bình — ưu tiên bằng chứng chắc chắn")
-    quality_flags.append("KHÔNG đánh giá từ vựng/ngữ pháp")
+    quality_flags.append("KHÔNG đánh giá từ vựng, ngữ pháp hay tốc độ nói")
     data_quality_note = " | ".join(quality_flags)
 
     # 6. Render `<candidate_report>` XML card

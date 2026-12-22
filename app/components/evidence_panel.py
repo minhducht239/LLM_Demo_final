@@ -187,9 +187,40 @@ def _render_prosody(vm: dict) -> None:
             st.caption(note)
 
 
+def _render_rag_references(vm: dict) -> None:
+    rag_docs = [_as_dict(d) for d in _as_list(vm.get("rag_docs"))]
+    rag_citations = [_as_dict(c) for c in _as_list(vm.get("rag_citations"))]
+    rag_source = _text(vm.get("rag_source"))
+    if not rag_docs and not rag_citations:
+        return
+
+    st.subheader("Tài liệu IELTS truy xuất từ RAG (Qdrant)")
+    if rag_source:
+        st.caption(f"Nguồn RAG: `{rag_source}`")
+
+    if rag_citations:
+        cit_rows = [
+            {
+                "Mã": _text(c.get("doc_id")),
+                "Tài liệu": _text(c.get("source")),
+                "Trang": c.get("page", ""),
+                "Nội dung đối chiếu": _text(c.get("supports")),
+            }
+            for c in rag_citations
+        ]
+        st.dataframe(cit_rows, hide_index=True)
+
+    for d in rag_docs:
+        band_tag = f" · Band {d['band']}" if d.get("band") is not None else ""
+        title = f"{_text(d.get('doc_id'))} · {_text(d.get('source'))} (tr. {d.get('page', '?')}){band_tag}"
+        with st.expander(title):
+            st.write(_text(d.get("text")))
+
+
 def render_evidence_panel(vm: dict, audio_bytes: bytes | None = None) -> None:
     """Render the evidence panel for a view model dict."""
     vm = _as_dict(vm)
     _render_patterns(_as_list(vm.get("patterns")), audio_bytes)
     _render_review(_as_list(vm.get("review")), audio_bytes)
     _render_prosody(vm)
+    _render_rag_references(vm)

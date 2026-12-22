@@ -33,6 +33,7 @@ class IndicatorAssessmentItem(BaseModel):
         "l1_accent_effect",
     ]
     evidence_ids: list[str] = Field(default_factory=list)
+    doc_ids: list[str] = Field(default_factory=list)
     judgement: str
     status: Literal["assessed", "insufficient_data"] = "assessed"
 
@@ -42,11 +43,17 @@ class PriorityPatternItem(BaseModel):
     why: str
 
 
+class RagCitationItem(BaseModel):
+    doc_id: str
+    supports: str
+
+
 class IELTSExaminerOutput(BaseModel):
     pronunciation_band: float = Field(..., ge=1.0, le=9.0)
     band_range_used: tuple[float, float]
     indicator_assessment: list[IndicatorAssessmentItem] = Field(default_factory=list)
     rubric_justification: str
+    rag_citations: list[RagCitationItem] = Field(default_factory=list)
     priority_patterns: list[PriorityPatternItem] = Field(default_factory=list)
     review_suggestions: list[str] = Field(default_factory=list)
     feedback_vi: str
@@ -219,6 +226,7 @@ def validate_examiner_output(
     card: EvidenceCard,
     anchor_forbidden_texts: Sequence[str] = (),
     *,
+    allowed_doc_ids: Sequence[str] = (),
     sanitize: bool = False,
 ) -> ValidationResult:
     """Validate (and optionally sanitize on final retry) examiner output against EvidenceCard."""
@@ -247,7 +255,7 @@ def validate_examiner_output(
         ex["end_sec"] for cp in card.confirmed_patterns for ex in cp.examples
     ] + [
         r["start_sec"] for r in card.review_only
-    ]
+    ] + _extract_timestamps("\n".join(card.prosody_summary_lines))
 
     # Rule 2: All evidence_ids must exist in CONFIRMED_PATTERNS
     bad_ids: list[str] = []
@@ -315,6 +323,44 @@ def validate_examiner_output(
     for sug in model_out.review_suggestions:
         if forbidden_claim.search(sug):
             violations.append(f"review_claimed_as_error: '{sug}'")
+
+    # Rule 7: Do not comment on speaking speed (WPM / SPS / tốc độ nói) — outside Pronunciation scope
+    speed_re = re.compile(
+        r"(tốc độ\s*(?:nói|phát âm|đọc|chậm|nhanh|vừa phải|tự nhiên|hợp lý|hiện tại)?|\bwpm\b|\bsps\b|từ/phút|âm tiết/giây)",
+        flags=re.I,
+    )
+    texts_to_check = [model_out.feedback_vi, model_out.rubric_justification] + [
+        ind.judgement for ind in model_out.indicator_assessment
+    ]
+    speed_hits = sorted({m.group(0).strip() for txt in texts_to_check for m in speed_re.finditer(txt)})
+    if speed_hits:
+        violations.append(f"speed_comment_in_feedback: không nhận xét tốc độ nói ({speed_hits})")
+
+    # Rule 8: RAG citation grounding when Qdrant <rag_references> docs are provided
+    valid_doc_ids = set(allowed_doc_ids)
+    if valid_doc_ids:
+        bad_doc_ids: list[str] = []
+        for ind in model_out.indicator_assessment:
+            for did in ind.doc_ids:
+                if did not in valid_doc_ids:
+                    bad_doc_ids.append(did)
+        for cit in model_out.rag_citations:
+            if cit.doc_id not in valid_doc_ids:
+                bad_doc_ids.append(cit.doc_id)
+        if bad_doc_ids:
+            violations.append(
+                f"unknown_rag_doc_id: {sorted(set(bad_doc_ids))} không nằm trong <rag_references> {sorted(valid_doc_ids)}"
+            )
+            if sanitize:
+                for ind in model_out.indicator_assessment:
+                    ind.doc_ids = [did for did in ind.doc_ids if did in valid_doc_ids]
+                model_out.rag_citations = [c for c in model_out.rag_citations if c.doc_id in valid_doc_ids]
+
+        cited_valid = {c.doc_id for c in model_out.rag_citations if c.doc_id in valid_doc_ids}
+        if not cited_valid:
+            violations.append(
+                f"missing_rag_grounding: chưa trích dẫn tài liệu RAG nào trong {sorted(valid_doc_ids)}"
+            )
 
     return ValidationResult(
         valid=len(violations) == 0,

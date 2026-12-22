@@ -89,8 +89,23 @@ def build_view_model(case, card, meta) -> dict:
     }
 
     violations_first = list(meta.violations_first_try)
+    rag_docs = list(getattr(meta, "rag_docs", []) or [])
+    rag_by_id = {d["doc_id"]: d for d in rag_docs if isinstance(d, dict) and d.get("doc_id")}
+    rag_citations = []
+    for c in getattr(out, "rag_citations", []) or []:
+        ref = rag_by_id.get(c.doc_id, {})
+        rag_citations.append({
+            "doc_id": c.doc_id,
+            "supports": c.supports,
+            "source": ref.get("source", ""),
+            "page": ref.get("page", 0),
+            "doc_type": ref.get("doc_type", ""),
+            "band": ref.get("band"),
+        })
+
     postcheck = {
         "backend": meta.backend_used,
+        "rag_source": getattr(meta, "rag_source", "local_kb"),
         "passed_first_try": bool(meta.passed_first_try),
         "retries": int(meta.retries_used),
         "violations": violations_first,
@@ -113,9 +128,13 @@ def build_view_model(case, card, meta) -> dict:
                 "status": i.status,
                 "judgement": i.judgement,
                 "evidence_ids": list(i.evidence_ids),
+                "doc_ids": list(getattr(i, "doc_ids", []) or []),
             }
             for i in out.indicator_assessment
         ],
+        "rag_source": getattr(meta, "rag_source", "local_kb"),
+        "rag_docs": rag_docs,
+        "rag_citations": rag_citations,
         "patterns": patterns,
         "review": [
             {

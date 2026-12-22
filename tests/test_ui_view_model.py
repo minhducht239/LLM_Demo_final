@@ -25,7 +25,8 @@ def test_view_model_sections_and_types():
     assert {"id", "pattern", "load", "occurrences", "words"} <= set(vm["patterns"][0])
     assert vm["review"] and {"word", "start_sec", "note"} <= set(vm["review"][0])
     assert {"backend", "passed_first_try", "retries", "violations", "latency_sec"} <= set(vm["postcheck"])
-    assert len(vm["prosody_lines"]) >= 3
+    assert len(vm["prosody_lines"]) >= 2
+    assert all("wpm" not in line.lower() and "sps" not in line.lower() for line in vm["prosody_lines"])
     assert vm["openpa"]["total"] == pytest.approx(7.1368)
 
 

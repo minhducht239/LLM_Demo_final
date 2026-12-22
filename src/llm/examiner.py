@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from http.client import HTTPConnection, HTTPException
 import json
 import os
+import socket
 import time
 from typing import Callable
 
@@ -30,38 +31,64 @@ from src.rag.retriever import DeterministicIELTSRetriever
 SYSTEM_PROMPT = """Bạn là giám khảo IELTS chuyên đánh giá DUY NHẤT tiêu chí Pronunciation (Band 1–9), theo nguyên tắc L1-agnostic: giọng vùng miền (accent) KHÔNG bị trừ điểm nếu không làm suy giảm độ dễ hiểu (intelligibility).
 
 QUY TẮC BẮT BUỘC:
-1. Quy tắc bằng chứng: CHỈ ĐƯỢC kết luận lỗi từ mục CONFIRMED_PATTERNS và tham chiếu bằng mã ID (P1, P2...). Mục REVIEW_ONLY chỉ được gợi ý người học "nên nghe lại", TUYỆT ĐỐI KHÔNG khẳng định là lỗi. KHÔNG suy diễn lỗi phát âm từ từ vựng/ngữ pháp.
-2. Quy tắc anchor: <anchor_examples> chỉ để học cấu trúc và mức độ khắt khe của giám khảo. CẤM sao chép câu chữ, từ khóa, timestamp hoặc IPA từ <anchor_examples>.
-3. Quy tắc điểm: pronunciation_band PHẢI là bội số 0.5 nằm trong khoảng gợi ý ±0.5 của SCORE_ANCHOR. Nếu lệch khỏi tâm khoảng, phải nêu rõ key indicator nào là lý do.
-4. Ngôn ngữ: Viết nhận xét bằng tiếng Việt tự nhiên, giữ nguyên ký hiệu IPA gốc.
-5. Đầu ra: Trả về DUY NHẤT 1 đối tượng JSON hợp lệ đúng lược đồ yêu cầu, không kèm lời giải thích ngoài JSON."""
+1. Quy tắc bằng chứng âm học: CHỈ ĐƯỢC kết luận lỗi từ mục CONFIRMED_PATTERNS và tham chiếu bằng mã ID (P1, P2...). Mục REVIEW_ONLY chỉ được gợi ý người học "nên nghe lại", TUYỆT ĐỐI KHÔNG khẳng định là lỗi. KHÔNG suy diễn lỗi phát âm từ từ vựng/ngữ pháp. KHÔNG nhận xét, khen hay chê về tốc độ nói (nhanh/chậm, WPM, sps, từ/phút, âm tiết/giây) vì tốc độ nói không thuộc tiêu chí Pronunciation.
+2. Quy tắc tài liệu RAG: Khi có khối <rag_references> (các tài liệu <doc id="D1">...</doc>), hãy đối chiếu tiêu chí Band và hướng dẫn giám khảo từ <rag_references>, đồng thời trích dẫn bằng đúng mã doc_id (D1, D2...) trong trường doc_ids và rag_citations. CẤM bịa mã doc_id ngoài danh sách đã cung cấp và KHÔNG chép ví dụ trong tài liệu làm lỗi của thí sinh.
+3. Quy tắc anchor: <anchor_examples> chỉ để học cấu trúc và mức độ khắt khe của giám khảo. CẤM sao chép câu chữ, từ khóa, timestamp hoặc IPA từ <anchor_examples>.
+4. Quy tắc điểm: pronunciation_band PHẢI là bội số 0.5 nằm trong khoảng gợi ý ±0.5 của SCORE_ANCHOR. Nếu lệch khỏi tâm khoảng, phải nêu rõ key indicator nào là lý do.
+5. Ngôn ngữ: Viết nhận xét bằng tiếng Việt tự nhiên, giữ nguyên ký hiệu IPA gốc.
+6. Đầu ra: Trả về DUY NHẤT 1 đối tượng JSON hợp lệ đúng lược đồ yêu cầu, không kèm lời giải thích ngoài JSON."""
 
-TASK_INSTRUCTIONS = """<task>
+
+def build_task_instructions(has_rag_refs: bool = False) -> str:
+    if has_rag_refs:
+        rag_step = (
+            '2. Đối chiếu với các tài liệu trong <rag_references> (mã D1..Dk) để chọn pronunciation_band '
+            'phù hợp nhất trong khoảng gợi ý của SCORE_ANCHOR; gắn mã doc_ids vào indicator_assessment '
+            'và liệt kê 2–4 trích dẫn ngắn trong rag_citations (chỉ dùng đúng mã D1..Dk có trong <rag_references>).'
+        )
+        doc_ids_field = ', "doc_ids": ["D1"]'
+        rag_cit_block = (
+            '  "rag_citations": [\n'
+            '    {"doc_id": "D1", "supports": "Tiêu chí Band đối chiếu ngắn gọn"}\n'
+            '  ],\n'
+        )
+    else:
+        rag_step = (
+            '2. Đối chiếu với 3 mức trong <rubric> để chọn pronunciation_band '
+            'phù hợp nhất trong khoảng gợi ý của SCORE_ANCHOR.'
+        )
+        doc_ids_field = ""
+        rag_cit_block = ""
+
+    return f"""<task>
 Thực hiện theo đúng 4 bước:
 1. Đánh giá từng trong 6 key indicators (range_of_features, control, stress_rhythm_intonation, chunking, intelligibility, l1_accent_effect): chỉ viện dẫn mã ID từ CONFIRMED_PATTERNS hoặc chỉ số PROSODY; nếu thiếu dữ liệu ghi status="insufficient_data".
-2. Đối chiếu với 3 mức trong <rubric> để chọn pronunciation_band phù hợp nhất trong khoảng gợi ý của SCORE_ANCHOR.
+{rag_step}
 3. Chọn 1–3 mẫu ưu tiên luyện trong priority_patterns theo functional load (nếu CONFIRMED_PATTERNS rỗng thì trả về []).
 4. Viết feedback_vi (110–180 từ, văn phong giám khảo IELTS) và 2–3 practice_drills dựa vào <pattern_notes>.
 
 Trả về DUY NHẤT 1 đối tượng JSON theo đúng cấu trúc:
-{
+{{
   "pronunciation_band": 6.5,
   "band_range_used": [6.0, 7.0],
   "indicator_assessment": [
-    {"indicator": "range_of_features", "evidence_ids": [], "judgement": "...", "status": "assessed"},
-    {"indicator": "control", "evidence_ids": ["P1"], "judgement": "...", "status": "assessed"},
-    {"indicator": "stress_rhythm_intonation", "evidence_ids": [], "judgement": "...", "status": "assessed"},
-    {"indicator": "chunking", "evidence_ids": [], "judgement": "...", "status": "assessed"},
-    {"indicator": "intelligibility", "evidence_ids": ["P1"], "judgement": "...", "status": "assessed"},
-    {"indicator": "l1_accent_effect", "evidence_ids": [], "judgement": "...", "status": "assessed"}
+    {{"indicator": "range_of_features", "evidence_ids": []{doc_ids_field}, "judgement": "...", "status": "assessed"}},
+    {{"indicator": "control", "evidence_ids": ["P1"]{doc_ids_field}, "judgement": "...", "status": "assessed"}},
+    {{"indicator": "stress_rhythm_intonation", "evidence_ids": []{doc_ids_field}, "judgement": "...", "status": "assessed"}},
+    {{"indicator": "chunking", "evidence_ids": []{doc_ids_field}, "judgement": "...", "status": "assessed"}},
+    {{"indicator": "intelligibility", "evidence_ids": ["P1"]{doc_ids_field}, "judgement": "...", "status": "assessed"}},
+    {{"indicator": "l1_accent_effect", "evidence_ids": []{doc_ids_field}, "judgement": "...", "status": "assessed"}}
   ],
-  "rubric_justification": "2-3 câu nối bằng chứng với band descriptors",
-  "priority_patterns": [{"id": "P1", "why": "..."}],
+  "rubric_justification": "2-3 câu nối bằng chứng với tiêu chí IELTS",
+{rag_cit_block}  "priority_patterns": [{{"id": "P1", "why": "..."}}],
   "review_suggestions": ["từ mốc_giây"],
   "feedback_vi": "Nhận xét tiếng Việt kiểu giám khảo, chỉ nhắc mã ID và số liệu có trong candidate_report",
   "practice_drills": ["Bài luyện 1", "Bài luyện 2"]
-}
+}}
 </task>"""
+
+
+TASK_INSTRUCTIONS = build_task_instructions(has_rag_refs=False)
 
 
 @dataclass
@@ -74,21 +101,33 @@ class ExaminerRunMeta:
     final_violations: list[str] = field(default_factory=list)
     latency_sec: float = 0.0
     selected_anchor_ids: list[str] = field(default_factory=list)
+    rag_docs: list[dict] = field(default_factory=list)
+    rag_source: str = "local_kb"
 
 
 def build_examiner_user_prompt(card: EvidenceCard, retrieved: dict) -> str:
-    """Assemble XML user prompt in exact §7 order (candidate_report placed right before task)."""
-    return "\n\n".join([
-        retrieved["rubric_xml"],
+    """Assemble XML user prompt (candidate_report placed right before task)."""
+    rag_xml = retrieved.get("rag_references_xml", "")
+    has_rag = bool(rag_xml)
+    blocks = [
+        rag_xml if has_rag else retrieved.get("rubric_xml", ""),
         retrieved["prosody_guide_xml"],
         retrieved["pattern_notes_xml"],
         retrieved["anchor_examples_xml"],
         card.rendered_xml,
-        TASK_INSTRUCTIONS,
-    ])
+        build_task_instructions(has_rag_refs=has_rag),
+    ]
+    return "\n\n".join(b for b in blocks if b)
 
 
 def _call_ollama(system_prompt: str, user_prompt: str, model: str = "qwen2.5:7b-instruct", temperature: float = 0.0) -> str | None:
+    # Fast port check (2s) so offline mode never blocks, then generous 90s timeout for generation.
+    try:
+        with socket.create_connection(("127.0.0.1", 11434), timeout=2):
+            pass
+    except OSError:
+        return None
+
     payload = {
         "model": model,
         "system": system_prompt,
@@ -97,7 +136,7 @@ def _call_ollama(system_prompt: str, user_prompt: str, model: str = "qwen2.5:7b-
         "format": "json",
         "options": {"temperature": temperature, "num_ctx": 4096, "num_predict": 900},
     }
-    conn = HTTPConnection("127.0.0.1", 11434, timeout=4)
+    conn = HTTPConnection("127.0.0.1", 11434, timeout=90)
     try:
         conn.request(
             "POST",
@@ -122,7 +161,7 @@ _LOCAL_HF_CACHE: dict = {}
 def _call_local_hf(
     system_prompt: str,
     user_prompt: str,
-    model_id: str = "Qwen/Qwen2.5-3B-Instruct",
+    model_id: str = "Qwen/Qwen2.5-1.5B-Instruct",
     temperature: float = 0.0,
 ) -> str | None:
     try:
@@ -159,7 +198,7 @@ def _call_local_hf(
         return None
 
 
-def _call_groq_api(system_prompt: str, user_prompt: str, model: str = "llama-3.3-70b-versatile", temperature: float = 0.0) -> str | None:
+def _call_groq_api(system_prompt: str, user_prompt: str, model: str = "openai/gpt-oss-120b", temperature: float = 0.0) -> str | None:
     api_key = os.getenv("GROQ_API_KEY")
     if not api_key:
         return None
@@ -212,7 +251,7 @@ def _deterministic_fallback_output(card: EvidenceCard, retriever: DeterministicI
         IndicatorAssessmentItem(
             indicator="chunking",
             evidence_ids=[],
-            judgement=card.prosody_summary_lines[1] if len(card.prosody_summary_lines) > 1 else "Ngắt nghỉ ở mức trung bình.",
+            judgement=card.prosody_summary_lines[0] if card.prosody_summary_lines else "Ngắt nghỉ ở mức trung bình.",
             status="assessed",
         ),
         IndicatorAssessmentItem(
@@ -268,9 +307,20 @@ def _deterministic_fallback_output(card: EvidenceCard, retriever: DeterministicI
     )
 
 
-def _remaining_violations(output: IELTSExaminerOutput, card: EvidenceCard, forbidden: list[str]) -> list[str]:
+def _remaining_violations(
+    output: IELTSExaminerOutput,
+    card: EvidenceCard,
+    forbidden: list[str],
+    allowed_doc_ids: list[str] = (),
+) -> list[str]:
     """Violations still present in an (already sanitized) output, re-validated without sanitizing."""
-    return validate_examiner_output(output.model_dump(), card, forbidden, sanitize=False).violations
+    return validate_examiner_output(
+        output.model_dump(),
+        card,
+        forbidden,
+        allowed_doc_ids=allowed_doc_ids,
+        sanitize=False,
+    ).violations
 
 
 class IELTSLLMExaminer:
@@ -283,11 +333,18 @@ class IELTSLLMExaminer:
         backend: str = "auto",  # "auto" | "ollama" | "hf" | "groq" | "fallback"
         model_name: str | None = None,
         llm_fn: Callable[[str, str, float], str] | None = None,
+        use_qdrant_rag: bool | str = "auto",  # "auto" | True | False
     ):
         self.retriever = retriever or DeterministicIELTSRetriever()
         self.backend = backend
         self.model_name = model_name
         self.llm_fn = llm_fn
+        self.use_qdrant_rag = use_qdrant_rag
+
+    def _should_use_qdrant(self) -> bool:
+        if isinstance(self.use_qdrant_rag, bool):
+            return self.use_qdrant_rag
+        return self.backend != "fallback" and self.llm_fn is None
 
     def _invoke(self, system_prompt: str, user_prompt: str, temperature: float) -> tuple[str | None, str]:
         if self.llm_fn is not None:
@@ -295,24 +352,29 @@ class IELTSLLMExaminer:
         if self.backend == "fallback":
             return None, "deterministic_fallback"
         if self.backend in ("auto", "groq"):
-            out = _call_groq_api(system_prompt, user_prompt, model=self.model_name or "llama-3.3-70b-versatile", temperature=temperature)
+            groq_model = self.model_name or "openai/gpt-oss-120b"
+            out = _call_groq_api(system_prompt, user_prompt, model=groq_model, temperature=temperature)
             if out:
-                return out, f"groq:{self.model_name or 'llama-3.3-70b-versatile'}"
+                return out, f"groq:{groq_model}"
         if self.backend in ("auto", "ollama"):
             out = _call_ollama(system_prompt, user_prompt, model=self.model_name or "qwen2.5:7b-instruct", temperature=temperature)
             if out:
                 return out, f"ollama:{self.model_name or 'qwen2.5:7b-instruct'}"
         if self.backend in ("auto", "hf"):
-            out = _call_local_hf(system_prompt, user_prompt, model_id=self.model_name or "Qwen/Qwen2.5-3B-Instruct", temperature=temperature)
+            hf_model = self.model_name or "Qwen/Qwen2.5-1.5B-Instruct"
+            out = _call_local_hf(system_prompt, user_prompt, model_id=hf_model, temperature=temperature)
             if out:
-                return out, f"hf:{self.model_name or 'Qwen/Qwen2.5-3B-Instruct'}"
+                return out, f"hf:{hf_model}"
         return None, "deterministic_fallback"
 
     def examine(self, card: EvidenceCard, *, temperature: float = 0.0) -> ExaminerRunMeta:
         t0 = time.perf_counter()
-        retrieved = self.retriever.retrieve_blocks(card)
+        retrieved = self.retriever.retrieve_blocks(card, use_qdrant=self._should_use_qdrant())
         user_prompt = build_examiner_user_prompt(card, retrieved)
         forbidden = retrieved["anchor_forbidden_texts"]
+        rag_docs = retrieved.get("rag_docs", [])
+        rag_source = retrieved.get("rag_source", "local_kb")
+        allowed_doc_ids = [d["doc_id"] for d in rag_docs]
 
         raw, used_backend = self._invoke(SYSTEM_PROMPT, user_prompt, temperature=temperature)
         if raw is None:
@@ -324,9 +386,13 @@ class IELTSLLMExaminer:
                 retries_used=0,
                 latency_sec=round(time.perf_counter() - t0, 3),
                 selected_anchor_ids=retrieved["selected_anchor_ids"],
+                rag_docs=rag_docs,
+                rag_source=rag_source,
             )
 
-        check1 = validate_examiner_output(raw, card, forbidden, sanitize=False)
+        check1 = validate_examiner_output(
+            raw, card, forbidden, allowed_doc_ids=allowed_doc_ids, sanitize=False
+        )
         if check1.valid and check1.output is not None:
             return ExaminerRunMeta(
                 output=check1.output,
@@ -335,6 +401,8 @@ class IELTSLLMExaminer:
                 retries_used=0,
                 latency_sec=round(time.perf_counter() - t0, 3),
                 selected_anchor_ids=retrieved["selected_anchor_ids"],
+                rag_docs=rag_docs,
+                rag_source=rag_source,
             )
 
         # Retry once at temperature=0.0 with explicit violation feedback (§8)
@@ -347,21 +415,42 @@ class IELTSLLMExaminer:
         )
         raw2, _ = self._invoke(SYSTEM_PROMPT, retry_prompt, temperature=0.0)
         if raw2 is not None:
-            check2 = validate_examiner_output(raw2, card, forbidden, sanitize=True)
+            check2 = validate_examiner_output(
+                raw2, card, forbidden, allowed_doc_ids=allowed_doc_ids, sanitize=True
+            )
             if check2.output is not None:
+                remaining = _remaining_violations(check2.output, card, forbidden, allowed_doc_ids)
+                if any(v.startswith("anchor_leak") for v in remaining):
+                    fb = _deterministic_fallback_output(card, self.retriever)
+                    return ExaminerRunMeta(
+                        output=fb,
+                        backend_used=f"{used_backend}->deterministic_fallback",
+                        passed_first_try=False,
+                        retries_used=1,
+                        violations_first_try=check1.violations,
+                        final_violations=[],
+                        latency_sec=round(time.perf_counter() - t0, 3),
+                        selected_anchor_ids=retrieved["selected_anchor_ids"],
+                        rag_docs=rag_docs,
+                        rag_source=rag_source,
+                    )
                 return ExaminerRunMeta(
                     output=check2.output,
                     backend_used=used_backend,
                     passed_first_try=False,
                     retries_used=1,
                     violations_first_try=check1.violations,
-                    final_violations=_remaining_violations(check2.output, card, forbidden),
+                    final_violations=remaining,
                     latency_sec=round(time.perf_counter() - t0, 3),
                     selected_anchor_ids=retrieved["selected_anchor_ids"],
+                    rag_docs=rag_docs,
+                    rag_source=rag_source,
                 )
 
         # Final safety net: sanitize attempt 1 if parseable, else deterministic fallback
-        sanitized1 = validate_examiner_output(raw, card, forbidden, sanitize=True)
+        sanitized1 = validate_examiner_output(
+            raw, card, forbidden, allowed_doc_ids=allowed_doc_ids, sanitize=True
+        )
         final_out = sanitized1.output if sanitized1.output is not None else _deterministic_fallback_output(card, self.retriever)
         return ExaminerRunMeta(
             output=final_out,
@@ -369,7 +458,9 @@ class IELTSLLMExaminer:
             passed_first_try=False,
             retries_used=1,
             violations_first_try=check1.violations,
-            final_violations=_remaining_violations(final_out, card, forbidden),
+            final_violations=_remaining_violations(final_out, card, forbidden, allowed_doc_ids),
             latency_sec=round(time.perf_counter() - t0, 3),
             selected_anchor_ids=retrieved["selected_anchor_ids"],
+            rag_docs=rag_docs,
+            rag_source=rag_source,
         )

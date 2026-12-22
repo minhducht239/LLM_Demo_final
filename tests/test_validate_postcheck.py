@@ -100,3 +100,56 @@ def test_sanitize_leaves_readable_text_without_dangling_connectors():
 def test_forged_band_range_used_is_overwritten_by_the_card_range():
     res = validate_examiner_output(_out("Lỗi P1 ở `rush`.", band_range_used=[1.0, 9.0]), _card(), sanitize=True)
     assert tuple(res.output.band_range_used) == (6.0, 7.0)
+
+
+def test_speed_comments_are_flagged_and_prompt_omits_speech_rate():
+    from src.rag.retriever import DeterministicIELTSRetriever
+
+    res = validate_examiner_output(_out("Tốc độ nói 131.9 wpm khá tự nhiên, lỗi P1 ở `rush`."), _card())
+    assert not res.valid
+    assert any(v.startswith("speed_comment_in_feedback") for v in res.violations)
+
+    blocks = DeterministicIELTSRetriever().retrieve_blocks(_card())
+    assert "speech_rate_wpm" not in blocks["prosody_guide_xml"]
+    assert "articulation_rate_sps" not in blocks["prosody_guide_xml"]
+
+
+def test_rag_doc_id_validation_catches_unknown_and_missing_citations():
+    bad_missing = _out("Lỗi P1 ở `rush` (34.26s).")
+    res_miss = validate_examiner_output(bad_missing, _card(), allowed_doc_ids=["D1", "D2", "D3"])
+    assert not res_miss.valid
+    assert any(v.startswith("missing_rag_grounding") for v in res_miss.violations)
+
+    bad_id = _out(
+        "Lỗi P1 ở `rush` (34.26s).",
+        rag_citations=[{"doc_id": "D9", "supports": "Bịa nguồn"}],
+    )
+    res_bad = validate_examiner_output(bad_id, _card(), allowed_doc_ids=["D1", "D2"], sanitize=True)
+    assert any(v.startswith("unknown_rag_doc_id") for v in res_bad.violations)
+    assert res_bad.output is not None and res_bad.output.rag_citations == []
+
+    good = _out(
+        "Lỗi P1 ở `rush` (34.26s).",
+        rag_citations=[{"doc_id": "D1", "supports": "Khớp mô tả Band 6 Pronunciation"}],
+    )
+    res_ok = validate_examiner_output(good, _card(), allowed_doc_ids=["D1", "D2"])
+    assert res_ok.valid, res_ok.violations
+
+
+def test_band_aware_pdf_chunker_extracts_nine_clean_pronunciation_bands():
+    from pathlib import Path
+    from RAG_system.chunking import extract_pronunciation_band_chunks
+    from src.rag.retriever import _target_bands_for_card
+
+    pdf = Path(__file__).resolve().parents[1] / "ielts-speaking-band-descriptors.pdf"
+    if pdf.exists():
+        chunks = extract_pronunciation_band_chunks(pdf)
+        assert [c["band"] for c in chunks] == list(range(1, 10))
+        assert all(c["doc_type"] == "band_descriptor" for c in chunks)
+        # Ensure Band 6 Pronunciation is not contaminated by Fluency & Coherence column
+        band6 = next(c for c in chunks if c["band"] == 6)
+        assert "Uses a range of phonological features" in band6["text"]
+        assert "self-correction" not in band6["text"]
+
+    # Odd band 7 inside [6.0, 7.0] pulls neighboring even band 8 automatically
+    assert _target_bands_for_card(_card()) == [6, 7, 8]

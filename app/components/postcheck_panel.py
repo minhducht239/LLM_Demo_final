@@ -20,6 +20,9 @@ _VIOLATION_LABELS = {
     "anchor_leak": "Sao chép từ mẫu anchor",
     "band_out_of_range": "Band ngoài khoảng cho phép",
     "review_claimed_as_error": "Gợi ý nghe lại bị diễn đạt như lỗi",
+    "speed_comment_in_feedback": "Nhận xét về tốc độ nói (ngoài tiêu chí Pronunciation)",
+    "unknown_rag_doc_id": "Trích dẫn mã tài liệu RAG không tồn tại",
+    "missing_rag_grounding": "Chưa trích dẫn tài liệu RAG đã truy xuất",
     "schema_error": "Sai định dạng JSON",
     "invalid_json": "Sai định dạng JSON",
 }
@@ -90,9 +93,10 @@ def _render_first_attempt_violations(violations: list[str]) -> None:
             st.code(raw, language=None)
 
 
-def _render_anchor_ids(anchor_ids: list[str]) -> None:
+def _render_anchor_ids(anchor_ids: list[str], rag_source: str = "") -> None:
     shown = ", ".join(anchor_ids) if anchor_ids else "không có"
-    st.caption(f"Mẫu tham chiếu văn phong: {shown}")
+    suffix = f" · Nguồn RAG: `{rag_source}`" if rag_source else ""
+    st.caption(f"Mẫu tham chiếu văn phong: {shown}{suffix}")
 
 
 def render_postcheck_panel(vm: dict) -> None:
@@ -102,6 +106,7 @@ def render_postcheck_panel(vm: dict) -> None:
         return
 
     backend = str(postcheck.get("backend") or "")
+    rag_source = str(postcheck.get("rag_source") or "")
     passed_first_try = bool(postcheck.get("passed_first_try", False))
     retries = _as_int(postcheck.get("retries"))
     violations = _as_list(postcheck.get("violations"))
@@ -113,4 +118,4 @@ def render_postcheck_panel(vm: dict) -> None:
     _render_status(passed_first_try, retries, final_violations)
     _render_metrics(backend, latency_sec, retries, band_clamped)
     _render_first_attempt_violations(violations)
-    _render_anchor_ids(anchor_ids)
+    _render_anchor_ids(anchor_ids, rag_source)

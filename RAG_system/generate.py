@@ -1,33 +1,31 @@
-import json
 import os
 from functools import lru_cache
 from dotenv import load_dotenv
-# from langchain_openai import ChatOpenAI
-from langchain_aws import ChatBedrock
+from groq import Groq
 
 load_dotenv()
 
-# client = ChatOpenAI(
-#     model_name="gpt-4.1-mini",
-#     temperature=0.0,
-#     max_tokens=1024,
-#     openai_api_key=os.getenv("OPENAI_API_KEY")
-# )
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+
 
 @lru_cache(maxsize=1)
-def get_client() -> ChatBedrock:
-    """Bedrock chat client, created on first use."""
-    return ChatBedrock(
-        model_id="amazon.nova-pro-v1:0",
-        temperature=0.0,
-        max_tokens=1024,
-        aws_access_key_id=os.getenv("AWS_ACCESS_KEY_ID"),
-        aws_secret_access_key=os.getenv("AWS_SECRET_ACCESS_KEY"),
-    )
+def get_client() -> Groq:
+    """Groq chat client, created on first use."""
+    api_key = os.getenv("GROQ_API_KEY")
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not set")
+    return Groq(api_key=api_key)
 
-def llm(prompt: str, max_tokens: int = 1024) -> str:
-    """Plain str -> str call; used by ConversationMemory for summaries/rewrites."""
-    return get_client().invoke(prompt, max_tokens=max_tokens).content
+
+def llm(prompt: str, max_tokens: int = 1024, model: str = DEFAULT_GROQ_MODEL) -> str:
+    """Plain str -> str call; used by generate_text and ConversationMemory."""
+    resp = get_client().chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0.0,
+        max_tokens=max_tokens,
+    )
+    return (resp.choices[0].message.content or "").strip()
 
 
 def generate_text(query: str, retrieve: list[dict], max_tokens: int = 1024,

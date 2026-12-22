@@ -14,6 +14,13 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
+try:
+    from dotenv import load_dotenv
+
+    load_dotenv(ROOT_DIR / ".env", override=True)
+except ImportError:
+    pass
+
 import streamlit as st
 
 from app.components.band_panel import render_band_panel
@@ -40,7 +47,11 @@ EXAMINERS = {
     "Ollama": "ollama",
     "HF local": "hf",
 }
-DEFAULT_MODELS = {"groq": "llama-3.3-70b-versatile", "ollama": "qwen2.5:7b", "hf": ""}
+DEFAULT_MODELS = {
+    "groq": "openai/gpt-oss-120b",
+    "ollama": "qwen2.5:7b",
+    "hf": "Qwen/Qwen2.5-1.5B-Instruct",
+}
 
 
 def _results_path() -> Path:

@@ -15,9 +15,13 @@ def get_client() -> OpenAIEmbeddings:
         api_key=os.getenv("OPENAI_API_KEY"),
     )
 
-def embed_chunks(chunks: list[dict]) -> list[dict]:
-    for c in chunks:
-        c["embedding"] = get_client().embed_documents([c["text"]])[0]
+def embed_chunks(chunks: list[dict], batch_size: int = 64) -> list[dict]:
+    client = get_client()
+    for start in range(0, len(chunks), batch_size):
+        batch = chunks[start : start + batch_size]
+        vectors = client.embed_documents([c["text"] for c in batch])
+        for c, vec in zip(batch, vectors):
+            c["embedding"] = vec
     return chunks
 
 def embed_query(query: str) -> list[float]:
